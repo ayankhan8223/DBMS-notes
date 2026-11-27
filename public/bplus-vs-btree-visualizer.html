@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3-Level B-Tree vs B+ Tree — Interactive Visual Lab</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.14);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.18);
+      --orange: #fb923c;
+      --rose: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Header */
+    header {
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      background: rgba(99, 102, 241, 0.15);
+      color: #a5b4fc;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 5px 9px;
+      border-radius: 8px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Main Layout */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Top Concept Strip: 3 Keys = 4 Pointers */
+    .concept-card {
+      background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .concept-text h2 {
+      font-size: 14px;
+      color: #fde68a;
+      margin-bottom: 4px;
+    }
+
+    .concept-text p {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      max-width: 680px;
+    }
+
+    .formula-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #020617;
+      border: 1px solid #334155;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .f-ptr {
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      color: #93c5fd;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .f-key {
+      background: rgba(251, 146, 60, 0.2);
+      border: 1px solid rgba(251, 146, 60, 0.5);
+      color: #fed7aa;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    /* Controls Bar */
+    .controls-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      filter: brightness(1.12);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-blue {
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-indigo {
+      background: #4f46e5;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+    }
+
+    .btn-emerald {
+      background: #059669;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-amber {
+      background: #d97706;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-dark {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+
+    /* Mode Switcher Tabs */
+    .mode-tabs {
+      display: flex;
+      background: #020617;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .mode-tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+    }
+
+    .mode-tab.active-bplus {
+      background: #059669;
+      color: #fff;
+    }
+
+    .mode-tab.active-btree {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .mode-tab.active-both {
+      background: #4f46e5;
+      color: #fff;
+    }
+
+    /* Live Narration Box */
+    .narration-grid {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+
+    .narration-panel {
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 12.5px;
+    }
+
+    .narration-bplus {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #d1fae5;
+    }
+
+    .narration-btree {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #dbeafe;
+    }
+
+    .narration-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Tree Stage Container */
+    .trees-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .tree-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .tree-card.bplus-border {
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .tree-card.btree-border {
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+
+    .tree-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tree-scroll-area {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .tree-stage {
+      min-width: 1080px;
+      position: relative;
+      padding: 10px 8px 14px;
+      user-select: none;
+    }
+
+    .svg-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Level Rows */
+    .level-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      margin-bottom: 46px;
+    }
+
+    .level-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .level-label {
+      width: 145px;
+      flex-shrink: 0;
+      padding-right: 12px;
+    }
+
+    .lvl-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-bottom: 3px;
+    }
+
+    .lvl-internal {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+    }
+
+    .lvl-leaf {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .lvl-disk {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .lvl-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .nodes-track {
+      flex: 1;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Individual Node Boxes */
+    .node {
+      background: #020617;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 5px 6px;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .node:hover {
+      transform: translateY(-2px);
+      border-color: #64748b;
+    }
+
+    .node.internal-node {
+      border-color: rgba(59, 130, 246, 0.55);
+    }
+
+    .node.leaf-node {
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .node-slots {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+    }
+
+    .slot-p {
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+      padding: 3px 5px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    .slot-k {
+      background: rgba(251, 146, 60, 0.2);
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      color: #fed7aa;
+      padding: 3px 6px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    .slot-pair {
+      display: inline-flex;
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .slot-pair .k-part {
+      background: rgba(251, 146, 60, 0.2);
+      color: #fed7aa;
+      padding: 3px 5px;
+      font-weight: 700;
+    }
+
+    .slot-pair .pr-part {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fcd34d;
+      padding: 3px 4px;
+      font-weight: 700;
+      border-left: 1px solid rgba(245, 158, 11, 0.4);
+      font-size: 10px;
+    }
+
+    .slot-next {
+      background: rgba(16, 185, 129, 0.25);
+      border: 1px solid rgba(16, 185, 129, 0.6);
+      color: #6ee7b7;
+      padding: 3px 5px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    /* Disk Blocks */
+    .disk-box {
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 5px 8px;
+      text-align: center;
+      font-size: 10.5px;
+      color: #cbd5e1;
+      transition: all 0.3s ease;
+    }
+
+    /* Highlights */
+    .hl-visit {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.5), 0 0 18px rgba(56, 189, 248, 0.45) !important;
+      transform: scale(1.04);
+    }
+
+    .hl-found {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.7), 0 0 22px rgba(245, 158, 11, 0.55) !important;
+      transform: scale(1.05);
+    }
+
+    .hl-slot {
+      background: rgba(245, 158, 11, 0.45) !important;
+      border-color: #fbbf24 !important;
+      color: #fff !important;
+    }
+
+    .hl-disk {
+      border-color: #f59e0b !important;
+      background: rgba(245, 158, 11, 0.22) !important;
+      color: #fef3c7 !important;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Inspector Footer Card */
+    .inspector-card {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    /* Step player */
+    .player { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .player-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .player-speed { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .player-speed select { background: #020617; color: var(--text); border: 1px solid #334155; border-radius: 8px; padding: 6px 8px; font-size: 12px; }
+    .player-step { font-size: 12px; color: #fde68a; margin-left: auto; }
+    .pl-bar { height: 5px; border-radius: 99px; background: #1e293b; margin-top: 10px; overflow: hidden; }
+    .pl-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3b82f6, #10b981); transition: width .3s ease; }
+    button:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+    .narration-panel div + div { margin-top: 3px; }
+
+    /* Manual search */
+    .manual { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .manual-title { font-size: 12px; font-weight: 700; color: #fde68a; margin-bottom: 8px; }
+    .manual-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .manual-row label { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .manual-row input { width: 92px; background: #020617; color: var(--text); border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; }
+    .manual-row input:focus { outline: 2px solid #3b82f6; outline-offset: 1px; }
+    .manual-sep { color: #475569; }
+    .manual-hint { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+    .manual-msg { font-size: 12px; color: #fda4af; margin-top: 6px; min-height: 14px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="badge-row">
+          <span class="pill mono">15.2 · 3-LEVEL MULTI-LEVEL VISUALIZER</span>
+          <span style="font-size: 12px; color: #94a3b8;" class="mono">B-Tree vs B+ Tree</span>
+        </div>
+        <h1>Multi-Level Structure: <span style="color: #60a5fa;">B-Tree</span> vs <span style="color: #34d399;">B+ Tree</span> (Levels 0, 1 & 2)</h1>
+      </div>
+
+      <div class="legend mono">
+        <div class="legend-item"><span class="dot" style="background:#3b82f6;"></span><b>P1..P4</b> = Child Block Ptr</div>
+        <div class="legend-item"><span class="dot" style="background:#fb923c;"></span><b>K</b> = Search Key</div>
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span><b>Pr</b> = Disk Data Record Ptr</div>
+        <div class="legend-item"><span class="dot" style="background:#10b981;"></span><b>next →</b> = Leaf Linked List</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- 1. WHY 3 KEYS = 4 POINTERS EXPLAINER -->
+    <section class="concept-card">
+      <div class="concept-text">
+        <h2>💡 Rule #1: 3 Keys = 4 Pointers (P1, P2, P3, P4) Kaise Hote Hain?</h2>
+        <p>
+          Agar ek node mein <b>3 Keys (20, 50, 80)</b> hain, toh wo number line ko <b>4 hisson</b> mein todti hain:
+          <span class="mono" style="color:#93c5fd;">P1 (&lt;20)</span>,
+          <span class="mono" style="color:#93c5fd;">P2 (20–49)</span>,
+          <span class="mono" style="color:#93c5fd;">P3 (50–79)</span>, aur
+          <span class="mono" style="color:#93c5fd;">P4 (≥80)</span>.
+          Isliye niche <b>4 child blocks</b> ko point karne ke liye hamesha <b>(Keys + 1) = 4 pointers</b> lagte hain!
+        </p>
+      </div>
+      <div class="formula-box mono">
+        <span class="f-ptr">P1 (&lt;20)</span>
+        <span class="f-key">20</span>
+        <span class="f-ptr">P2 (20..49)</span>
+        <span class="f-key">50</span>
+        <span class="f-ptr">P3 (50..79)</span>
+        <span class="f-key">80</span>
+        <span class="f-ptr">P4 (≥80)</span>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE CONTROLS -->
+    <section class="controls-card">
+      <div class="controls-top">
+        <div class="btn-group">
+          <button class="btn-amber" onclick="simulateSearch50()">🔍 Search 50 (Root Key)</button>
+          <button class="btn-blue" onclick="simulateSearch35()">🔍 Search 35 (Level 1 Key)</button>
+          <button class="btn-indigo" onclick="simulateSearch25()">🔍 Search 25 (Leaf Key)</button>
+          <button class="btn-emerald" onclick="simulateRange()">⚡ Range Query: 20 → 65</button>
+          <button class="btn-dark" onclick="resetAll()">↺ Reset</button>
+        </div>
+
+        <div class="mode-tabs">
+          <button id="tab-both" class="mode-tab active-both" onclick="setViewMode('both')">Show Both (3-Level)</button>
+          <button id="tab-bplus" class="mode-tab" onclick="setViewMode('bplus')">Only B+ Tree</button>
+          <button id="tab-btree" class="mode-tab" onclick="setViewMode('btree')">Only B-Tree</button>
+        </div>
+      </div>
+
+      <!-- Manual search -->
+      <div class="manual">
+        <div class="manual-title mono">✍️ Apni key daalo</div>
+        <div class="manual-row">
+          <label class="mono">Search key <input id="m-key" type="number" inputmode="numeric" placeholder="jaise 35" onkeydown="if(event.key==='Enter')manualSearch()"></label>
+          <button class="btn-amber" onclick="manualSearch()">🔍 Search</button>
+          <span class="manual-sep">|</span>
+          <label class="mono">Range <input id="m-lo" type="number" inputmode="numeric" placeholder="from" onkeydown="if(event.key==='Enter')manualRange()"></label>
+          <label class="mono">to <input id="m-hi" type="number" inputmode="numeric" placeholder="to" onkeydown="if(event.key==='Enter')manualRange()"></label>
+          <button class="btn-emerald" onclick="manualRange()">⚡ Range</button>
+        </div>
+        <div class="manual-hint mono">B+ tree ki keys: 5, 10, 20, 25, 35, 40, 50, 60, 65, 75, 80, 90 &nbsp;·&nbsp; B-tree ki keys: 5, 10, 15, 20, 25, 35, 40, 50, 60, 65, 75, 80, 85, 90, 95. Jo key tree me nahi hai (jaise 33), wo bhi try karo: "nahi mili" ka raasta dikhega.</div>
+        <div id="manual-msg" class="manual-msg mono"></div>
+      </div>
+
+      <!-- Step player -->
+      <div id="player" class="player hidden">
+        <div class="player-row">
+          <button id="pl-reset" class="btn-dark" onclick="plReset()">⏮ Start</button>
+          <button id="pl-prev" class="btn-dark" onclick="plPrev()">◀ Prev</button>
+          <button id="pl-play" class="btn-emerald" onclick="plToggle()">▶ Play</button>
+          <button id="pl-next" class="btn-dark" onclick="plNext()">Next ▶</button>
+          <label class="mono player-speed">Speed
+            <select id="pl-speed" onchange="plSpeed()">
+              <option value="3600">Slow</option>
+              <option value="2400" selected>Normal</option>
+              <option value="1300">Fast</option>
+            </select>
+          </label>
+          <span id="pl-step" class="mono player-step">Step - / -</span>
+        </div>
+        <div class="pl-bar"><i id="pl-bar-i"></i></div>
+      </div>
+
+      <!-- Step-by-Step Narration -->
+      <div id="narration-area" class="narration-grid hidden">
+        <div class="narration-panel narration-bplus">
+          <div class="narration-title">
+            <span>🟢 B+ Tree Step-by-Step</span>
+            <span id="bplus-steps" class="mono">Nodes Read: 0</span>
+          </div>
+          <div id="bplus-log">Ready...</div>
+        </div>
+        <div class="narration-panel narration-btree">
+          <div class="narration-title">
+            <span>🔵 B-Tree Step-by-Step</span>
+            <span id="btree-steps" class="mono">Nodes Read: 0</span>
+          </div>
+          <div id="btree-log">Ready...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TREES STAGE -->
+    <section class="trees-wrapper">
+
+      <!-- ==================== B+ TREE (3 LEVELS) ==================== -->
+      <div id="card-bplus" class="tree-card bplus-border">
+        <div class="tree-header">
+          <div>
+            <span class="lvl-tag lvl-leaf mono">B+ TREE (3 LEVELS)</span>
+            <span style="font-size: 13px; font-weight: 700; margin-left: 6px;">Level 0 & Level 1 = Sirf Signboards (NO Pr) | Level 2 = Asli Keys + Pr + next →</span>
+          </div>
+          <span style="font-size: 11.5px; color: #94a3b8;" class="mono">Click any box to inspect</span>
+        </div>
+
+        <div class="tree-scroll-area">
+          <div id="stage-bplus" class="tree-stage">
+            <svg id="svg-bplus" class="svg-overlay"></svg>
+
+            <!-- LEVEL 0: ROOT (INTERNAL NODE) -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-internal mono">LEVEL 0 · ROOT</span>
+                <div class="lvl-desc">Internal Node (Leaf se upar). 3 Keys = 4 Pointers. <b>No Pr!</b></div>
+              </div>
+              <div class="nodes-track">
+                <div id="bpt-l0" class="node internal-node" onclick="inspect('bpt-internal')">
+                  <div class="node-slots mono">
+                    <span id="bpt-l0-p1" class="slot-p">P1</span>
+                    <span id="bpt-l0-k20" class="slot-k">20</span>
+                    <span id="bpt-l0-p2" class="slot-p">P2</span>
+                    <span id="bpt-l0-k50" class="slot-k">50</span>
+                    <span id="bpt-l0-p3" class="slot-p">P3</span>
+                    <span id="bpt-l0-k80" class="slot-k">80</span>
+                    <span id="bpt-l0-p4" class="slot-p">P4</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LEVEL 1: MIDDLE INTERNAL NODES (4 CHILDREN FROM P1, P2, P3, P4) -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-internal mono">LEVEL 1 · INTERNAL</span>
+                <div class="lvl-desc">Ye bhi Internal Nodes hain (Leaf se upar). Sirf rasta dikhate hain.</div>
+              </div>
+              <div class="nodes-track">
+                <!-- Under P1 (<20) -->
+                <div id="bpt-l1-0" class="node internal-node" onclick="inspect('bpt-internal')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span id="bpt-l1-k10" class="slot-k">10</span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+                <!-- Under P2 (20..49) -->
+                <div id="bpt-l1-1" class="node internal-node" onclick="inspect('bpt-internal')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span id="bpt-l1-k35" class="slot-k">35</span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+                <!-- Under P3 (50..79) -->
+                <div id="bpt-l1-2" class="node internal-node" onclick="inspect('bpt-internal')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span id="bpt-l1-k65" class="slot-k">65</span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+                <!-- Under P4 (>=80) -->
+                <div id="bpt-l1-3" class="node internal-node" onclick="inspect('bpt-internal')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span id="bpt-l1-k90" class="slot-k">90</span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LEVEL 2: LEAF NODES (8 LEAVES LINKED WITH next ->) -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-leaf mono">LEVEL 2 · LEAVES</span>
+                <div class="lvl-desc">Sabse niche wala level! Saari keys + <b>Pr</b> yahin hain, aur <b>next →</b> se jude hain.</div>
+              </div>
+              <div class="nodes-track">
+                <div id="bpt-leaf-0" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span class="slot-pair"><span class="k-part">5</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-n0" class="slot-next">→</span>
+                  </div>
+                </div>
+                <div id="bpt-leaf-1" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span class="slot-pair"><span class="k-part">10</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-n1" class="slot-next">→</span>
+                  </div>
+                </div>
+                <div id="bpt-leaf-2" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span id="bpt-slot-20" class="slot-pair"><span class="k-part">20</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-slot-25" class="slot-pair"><span class="k-part">25</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-n2" class="slot-next">→</span>
+                  </div>
+                </div>
+                <div id="bpt-leaf-3" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span id="bpt-slot-35" class="slot-pair"><span class="k-part">35</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-slot-40" class="slot-pair"><span class="k-part">40</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-n3" class="slot-next">→</span>
+                  </div>
+                </div>
+                <div id="bpt-leaf-4" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span id="bpt-slot-50" class="slot-pair"><span class="k-part">50</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-slot-60" class="slot-pair"><span class="k-part">60</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-n4" class="slot-next">→</span>
+                  </div>
+                </div>
+                <div id="bpt-leaf-5" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span id="bpt-slot-65" class="slot-pair"><span class="k-part">65</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-pair"><span class="k-part">75</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-n5" class="slot-next">→</span>
+                  </div>
+                </div>
+                <div id="bpt-leaf-6" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span class="slot-pair"><span class="k-part">80</span><span class="pr-part">Pr</span></span>
+                    <span id="bpt-n6" class="slot-next">→</span>
+                  </div>
+                </div>
+                <div id="bpt-leaf-7" class="node leaf-node" onclick="inspect('bpt-leaf')">
+                  <div class="node-slots mono">
+                    <span class="slot-pair"><span class="k-part">90</span><span class="pr-part">Pr</span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LEVEL 3: HARD DISK DATA BLOCKS -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-disk mono">DISK DATA</span>
+                <div class="lvl-desc">Asli Hard Disk Records (Pr yahan point karta hai)</div>
+              </div>
+              <div class="nodes-track mono">
+                <div id="bpt-disk-20" class="disk-box">Rec 20</div>
+                <div id="bpt-disk-25" class="disk-box">Rec 25</div>
+                <div id="bpt-disk-35" class="disk-box">Rec 35</div>
+                <div id="bpt-disk-40" class="disk-box">Rec 40</div>
+                <div id="bpt-disk-50" class="disk-box">Rec 50</div>
+                <div id="bpt-disk-60" class="disk-box">Rec 60</div>
+                <div id="bpt-disk-65" class="disk-box">Rec 65</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== B-TREE (3 LEVELS) ==================== -->
+      <div id="card-btree" class="tree-card btree-border">
+        <div class="tree-header">
+          <div>
+            <span class="lvl-tag lvl-internal mono">B-TREE (3 LEVELS)</span>
+            <span style="font-size: 13px; font-weight: 700; margin-left: 6px;">Har Level par (Key + Pr) | No Duplicate Keys | Leaves NOT Linked</span>
+          </div>
+          <span style="font-size: 11.5px; color: #94a3b8;" class="mono">Click any box to inspect</span>
+        </div>
+
+        <div class="tree-scroll-area">
+          <div id="stage-btree" class="tree-stage">
+            <svg id="svg-btree" class="svg-overlay"></svg>
+
+            <!-- LEVEL 0: ROOT -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-internal mono">LEVEL 0 · ROOT</span>
+                <div class="lvl-desc">Internal Node. Yahan bhi <b>Pr</b> chipka hai!</div>
+              </div>
+              <div class="nodes-track">
+                <div id="bt-l0" class="node internal-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span id="bt-slot-20" class="slot-pair"><span class="k-part">20</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-p">P2</span>
+                    <span id="bt-slot-50" class="slot-pair"><span class="k-part">50</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-p">P3</span>
+                    <span class="slot-pair"><span class="k-part">80</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-p">P4</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LEVEL 1: INTERNAL NODES -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-internal mono">LEVEL 1 · INTERNAL</span>
+                <div class="lvl-desc">Middle Internal Nodes. Inke paas bhi apna <b>Pr</b> hai.</div>
+              </div>
+              <div class="nodes-track">
+                <div id="bt-l1-0" class="node internal-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span class="slot-pair"><span class="k-part">10</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+                <div id="bt-l1-1" class="node internal-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span id="bt-slot-35" class="slot-pair"><span class="k-part">35</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+                <div id="bt-l1-2" class="node internal-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span id="bt-slot-65" class="slot-pair"><span class="k-part">65</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+                <div id="bt-l1-3" class="node internal-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono">
+                    <span class="slot-p">P1</span>
+                    <span class="slot-pair"><span class="k-part">90</span><span class="pr-part">Pr</span></span>
+                    <span class="slot-p">P2</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LEVEL 2: LEAF NODES (NO NEXT POINTERS!) -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-leaf mono">LEVEL 2 · LEAVES</span>
+                <div class="lvl-desc">Bottom Leaves. <span style="color:#fda4af;">Aapas me linked nahi hain!</span></div>
+              </div>
+              <div class="nodes-track">
+                <div id="bt-leaf-0" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span class="slot-pair"><span class="k-part">5</span><span class="pr-part">Pr</span></span></div>
+                </div>
+                <div id="bt-leaf-1" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span class="slot-pair"><span class="k-part">15</span><span class="pr-part">Pr</span></span></div>
+                </div>
+                <div id="bt-leaf-2" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span id="bt-slot-25" class="slot-pair"><span class="k-part">25</span><span class="pr-part">Pr</span></span></div>
+                </div>
+                <div id="bt-leaf-3" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span id="bt-slot-40" class="slot-pair"><span class="k-part">40</span><span class="pr-part">Pr</span></span></div>
+                </div>
+                <div id="bt-leaf-4" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span id="bt-slot-60" class="slot-pair"><span class="k-part">60</span><span class="pr-part">Pr</span></span></div>
+                </div>
+                <div id="bt-leaf-5" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span class="slot-pair"><span class="k-part">75</span><span class="pr-part">Pr</span></span></div>
+                </div>
+                <div id="bt-leaf-6" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span class="slot-pair"><span class="k-part">85</span><span class="pr-part">Pr</span></span></div>
+                </div>
+                <div id="bt-leaf-7" class="node leaf-node" onclick="inspect('bt-node')">
+                  <div class="node-slots mono"><span class="slot-pair"><span class="k-part">95</span><span class="pr-part">Pr</span></span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LEVEL 3: DISK DATA -->
+            <div class="level-row">
+              <div class="level-label">
+                <span class="lvl-tag lvl-disk mono">DISK DATA</span>
+                <div class="lvl-desc">Asli Hard Disk Records</div>
+              </div>
+              <div class="nodes-track mono">
+                <div id="bt-disk-20" class="disk-box">Rec 20</div>
+                <div id="bt-disk-25" class="disk-box">Rec 25</div>
+                <div id="bt-disk-35" class="disk-box">Rec 35</div>
+                <div id="bt-disk-40" class="disk-box">Rec 40</div>
+                <div id="bt-disk-50" class="disk-box">Rec 50</div>
+                <div id="bt-disk-60" class="disk-box">Rec 60</div>
+                <div id="bt-disk-65" class="disk-box">Rec 65</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 4. CLICK-TO-INSPECT EXPLAINER -->
+    <section class="inspector-card">
+      <div id="inspector-box">
+        <div style="font-size: 13px; font-weight: 700; color: #fde68a; margin-bottom: 4px;">
+          👆 Upar kisi bhi dabbe (Node) par click kar — ya koi Search button daba!
+        </div>
+        <p style="font-size: 12.5px; color: #cbd5e1;">
+          Dhyan se dekh: <b>Level 0 (Root)</b> aur <b>Level 1</b> dono ko <b>Internal Nodes</b> kehte hain kyunki dono sabse niche wale <b>Level 2 (Leaf Nodes)</b> se upar hain. B+ Tree mein Level 0 aur Level 1 par kahin bhi <span class="mono" style="color:#fcd34d;">Pr</span> nahi hai!
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let timers = [];
+
+    function clearTimers() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+    }
+
+    function later(fn, ms) {
+      timers.push(setTimeout(fn, ms));
+    }
+
+    // View mode switcher
+    function setViewMode(mode) {
+      const cardBplus = document.getElementById('card-bplus');
+      const cardBtree = document.getElementById('card-btree');
+      const tBoth = document.getElementById('tab-both');
+      const tBplus = document.getElementById('tab-bplus');
+      const tBtree = document.getElementById('tab-btree');
+
+      tBoth.className = 'mode-tab';
+      tBplus.className = 'mode-tab';
+      tBtree.className = 'mode-tab';
+
+      if (mode === 'both') {
+        cardBplus.classList.remove('hidden');
+        cardBtree.classList.remove('hidden');
+        tBoth.classList.add('active-both');
+      } else if (mode === 'bplus') {
+        cardBplus.classList.remove('hidden');
+        cardBtree.classList.add('hidden');
+        tBplus.classList.add('active-bplus');
+      } else {
+        cardBplus.classList.add('hidden');
+        cardBtree.classList.remove('hidden');
+        tBtree.classList.add('active-btree');
+      }
+      drawAllLines();
+    }
+
+    // Draw SVG lines connecting Level 0 -> Level 1 -> Level 2 -> Disk
+    function drawAllLines(activeEdges = {}) {
+      // B+ Tree Edges
+      const bptEdges = [
+        // Root (P1, P2, P3, P4) -> 4 Level 1 Internal Nodes
+        { id: 'bpt-e-r0', from: 'bpt-l0-p1', to: 'bpt-l1-0', color: '#3b82f6' },
+        { id: 'bpt-e-r1', from: 'bpt-l0-p2', to: 'bpt-l1-1', color: '#3b82f6' },
+        { id: 'bpt-e-r2', from: 'bpt-l0-p3', to: 'bpt-l1-2', color: '#3b82f6' },
+        { id: 'bpt-e-r3', from: 'bpt-l0-p4', to: 'bpt-l1-3', color: '#3b82f6' },
+        // Level 1 -> Level 2 Leaves
+        { id: 'bpt-e-10', from: 'bpt-l1-0', to: 'bpt-leaf-0', color: '#64748b', fromPos: 'bl' },
+        { id: 'bpt-e-11', from: 'bpt-l1-0', to: 'bpt-leaf-1', color: '#64748b', fromPos: 'br' },
+        { id: 'bpt-e-12', from: 'bpt-l1-1', to: 'bpt-leaf-2', color: '#64748b', fromPos: 'bl' },
+        { id: 'bpt-e-13', from: 'bpt-l1-1', to: 'bpt-leaf-3', color: '#64748b', fromPos: 'br' },
+        { id: 'bpt-e-14', from: 'bpt-l1-2', to: 'bpt-leaf-4', color: '#64748b', fromPos: 'bl' },
+        { id: 'bpt-e-15', from: 'bpt-l1-2', to: 'bpt-leaf-5', color: '#64748b', fromPos: 'br' },
+        { id: 'bpt-e-16', from: 'bpt-l1-3', to: 'bpt-leaf-6', color: '#64748b', fromPos: 'bl' },
+        { id: 'bpt-e-17', from: 'bpt-l1-3', to: 'bpt-leaf-7', color: '#64748b', fromPos: 'br' },
+        // Horizontal Linked List arrows between all 8 Leaves!
+        { id: 'bpt-next-0', from: 'bpt-leaf-0', to: 'bpt-leaf-1', color: '#10b981', horiz: true },
+        { id: 'bpt-next-1', from: 'bpt-leaf-1', to: 'bpt-leaf-2', color: '#10b981', horiz: true },
+        { id: 'bpt-next-2', from: 'bpt-leaf-2', to: 'bpt-leaf-3', color: '#10b981', horiz: true },
+        { id: 'bpt-next-3', from: 'bpt-leaf-3', to: 'bpt-leaf-4', color: '#10b981', horiz: true },
+        { id: 'bpt-next-4', from: 'bpt-leaf-4', to: 'bpt-leaf-5', color: '#10b981', horiz: true },
+        { id: 'bpt-next-5', from: 'bpt-leaf-5', to: 'bpt-leaf-6', color: '#10b981', horiz: true },
+        { id: 'bpt-next-6', from: 'bpt-leaf-6', to: 'bpt-leaf-7', color: '#10b981', horiz: true },
+      ];
+
+      // B-Tree Edges
+      const btEdges = [
+        { id: 'bt-e-r0', from: 'bt-l0', to: 'bt-l1-0', color: '#3b82f6', fromPos: 'p1' },
+        { id: 'bt-e-r1', from: 'bt-l0', to: 'bt-l1-1', color: '#3b82f6', fromPos: 'p2' },
+        { id: 'bt-e-r2', from: 'bt-l0', to: 'bt-l1-2', color: '#3b82f6', fromPos: 'p3' },
+        { id: 'bt-e-r3', from: 'bt-l0', to: 'bt-l1-3', color: '#3b82f6', fromPos: 'p4' },
+        { id: 'bt-e-10', from: 'bt-l1-0', to: 'bt-leaf-0', color: '#64748b', fromPos: 'bl' },
+        { id: 'bt-e-11', from: 'bt-l1-0', to: 'bt-leaf-1', color: '#64748b', fromPos: 'br' },
+        { id: 'bt-e-12', from: 'bt-l1-1', to: 'bt-leaf-2', color: '#64748b', fromPos: 'bl' },
+        { id: 'bt-e-13', from: 'bt-l1-1', to: 'bt-leaf-3', color: '#64748b', fromPos: 'br' },
+        { id: 'bt-e-14', from: 'bt-l1-2', to: 'bt-leaf-4', color: '#64748b', fromPos: 'bl' },
+        { id: 'bt-e-15', from: 'bt-l1-2', to: 'bt-leaf-5', color: '#64748b', fromPos: 'br' },
+        { id: 'bt-e-16', from: 'bt-l1-3', to: 'bt-leaf-6', color: '#64748b', fromPos: 'bl' },
+        { id: 'bt-e-17', from: 'bt-l1-3', to: 'bt-leaf-7', color: '#64748b', fromPos: 'br' },
+      ];
+
+      renderSVG('stage-bplus', 'svg-bplus', bptEdges, activeEdges);
+      renderSVG('stage-btree', 'svg-btree', btEdges, activeEdges);
+    }
+
+    function renderSVG(stageId, svgId, edges, activeEdges) {
+      const stage = document.getElementById(stageId);
+      const svg = document.getElementById(svgId);
+      if (!stage || !svg || stage.offsetParent === null) return;
+
+      const sRect = stage.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${sRect.width} ${sRect.height}`);
+
+      let html = `
+        <defs>
+          <marker id="arr-green" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M0,0 L0,7 L7,3.5 z" fill="#10b981" />
+          </marker>
+          <marker id="arr-amber" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M0,0 L0,7 L7,3.5 z" fill="#f59e0b" />
+          </marker>
+        </defs>
+      `;
+
+      edges.forEach(e => {
+        const el1 = document.getElementById(e.from);
+        const el2 = document.getElementById(e.to);
+        if (!el1 || !el2) return;
+
+        const r1 = el1.getBoundingClientRect();
+        const r2 = el2.getBoundingClientRect();
+
+        const isHot = activeEdges[e.id];
+        const stroke = isHot ? '#f59e0b' : e.color;
+        const width = isHot ? 3 : (e.horiz ? 2 : 1.5);
+        const opacity = isHot ? 1 : (e.horiz ? 0.85 : 0.45);
+
+        if (e.horiz) {
+          const x1 = r1.right - sRect.left;
+          const y1 = r1.top - sRect.top + r1.height / 2;
+          const x2 = r2.left - sRect.left - 3;
+          const y2 = r2.top - sRect.top + r2.height / 2;
+          const marker = isHot ? 'url(#arr-amber)' : 'url(#arr-green)';
+          html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}" marker-end="${marker}" />`;
+        } else {
+          let x1 = r1.left - sRect.left + r1.width / 2;
+          if (e.fromPos === 'bl') x1 = r1.left - sRect.left + r1.width * 0.25;
+          if (e.fromPos === 'br') x1 = r1.left - sRect.left + r1.width * 0.75;
+          if (e.fromPos === 'p1') x1 = r1.left - sRect.left + r1.width * 0.08;
+          if (e.fromPos === 'p2') x1 = r1.left - sRect.left + r1.width * 0.36;
+          if (e.fromPos === 'p3') x1 = r1.left - sRect.left + r1.width * 0.64;
+          if (e.fromPos === 'p4') x1 = r1.left - sRect.left + r1.width * 0.92;
+
+          const y1 = r1.bottom - sRect.top;
+          const x2 = r2.left - sRect.left + r2.width / 2;
+          const y2 = r2.top - sRect.top;
+          const midY = (y1 + y2) / 2;
+
+          html += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}" />`;
+        }
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function clearHighlights() {
+      document.querySelectorAll('.hl-visit, .hl-found, .hl-slot, .hl-disk').forEach(el => {
+        el.classList.remove('hl-visit', 'hl-found', 'hl-slot', 'hl-disk');
+      });
+      document.getElementById('bplus-steps').textContent = 'Nodes Read: 0';
+      document.getElementById('btree-steps').textContent = 'Nodes Read: 0';
+      drawAllLines({});
+    }
+
+    function resetAll() {
+      clearTimers();
+      plStop();
+      PL.scen = null;
+      clearHighlights();
+      document.getElementById('narration-area').classList.add('hidden');
+      document.getElementById('player').classList.add('hidden');
+    }
+
+    // ==================== STEP PLAYER + MANUAL SEARCH ====================
+    const PL = { scen: null, step: 0, playing: false, timer: null, speed: 2400 };
+
+    function S(o) { return Object.assign({ visit: [], found: [], slots: [], disk: [], edges: {}, count: '', log: '' }, o); }
+    function L(title, compare, ptr) {
+      return `<div style="font-weight:800;margin-bottom:3px;">${title}</div>` +
+        (compare ? `<div>🔎 <b>Compare:</b> ${compare}</div>` : '') +
+        (ptr ? `<div>➡️ <b>Pointer / Reference:</b> ${ptr}</div>` : '');
+    }
+
+    // ---- tree data (same as the drawn trees) ----
+    function mkLeaf(prefix, i, keys) { return { id: `${prefix}-leaf-${i}`, keys }; }
+    function mkTree(prefix, rootKeys, l1Keys, leafKeys) {
+      const leaves = leafKeys.map((k, i) => mkLeaf(prefix, i, k));
+      const l1 = l1Keys.map((k, j) => ({ id: `${prefix}-l1-${j}`, keys: k, children: [leaves[2 * j], leaves[2 * j + 1]], edgeIds: [`${prefix}-e-1${2 * j}`, `${prefix}-e-1${2 * j + 1}`] }));
+      const root = { id: prefix === 'bpt' ? 'bpt-l0' : 'bt-l0', keys: rootKeys, children: l1, edgeIds: l1.map((_, j) => `${prefix}-e-r${j}`) };
+      return { prefix, root, l1, leaves };
+    }
+    const BP = mkTree('bpt', [20, 50, 80], [[10], [35], [65], [90]], [[5], [10], [20, 25], [35, 40], [50, 60], [65, 75], [80], [90]]);
+    const BT = mkTree('bt', [20, 50, 80], [[10], [35], [65], [90]], [[5], [15], [25], [40], [60], [75], [85], [95]]);
+
+    // key elements (so any key can be highlighted)
+    const slotMap = new Map();
+    function tagSlots() {
+      [BP, BT].forEach(T => {
+        [T.root, ...T.l1, ...T.leaves].forEach(n => {
+          const el = document.getElementById(n.id);
+          if (!el) return;
+          el.querySelectorAll('.slot-k, .slot-pair').forEach(x => {
+            const k = parseInt(x.textContent, 10);
+            if (!isNaN(k)) slotMap.set(n.id + '|' + k, x);
+          });
+        });
+      });
+    }
+    const slotRef = (n, k) => n.id + '|' + k;
+    const diskRef = (T, k) => (T.prefix === 'bpt' ? 'bpt-disk-' : 'bt-disk-') + k;
+    const lvlName = d => d === 0 ? 'Level 0 (Root)' : d === 1 ? 'Level 1' : 'Level 2 (Leaf)';
+    const nodeOf = (T, d, idx) => d === 0 ? T.root : d === 1 ? T.l1[idx] : T.leaves[idx];
+
+    // routing helpers
+    function bpChild(keys, q) { return keys.filter(k => k <= q).length; }     // B+: key >= K goes right
+    function btChild(keys, q) { return keys.filter(k => k < q).length; }      // B-tree: key == K is a match
+    function rangeLabel(keys, c) {
+      if (c === 0) return `k &lt; ${keys[0]}`;
+      if (c === keys.length) return `k ≥ ${keys[keys.length - 1]}`;
+      return `${keys[c - 1]} ≤ k &lt; ${keys[c]}`;
+    }
+    function cmpBP(q, keys) {
+      const parts = []; let stopAt = -1;
+      for (let i = 0; i < keys.length; i++) {
+        if (q >= keys[i]) parts.push(`${q} ≥ ${keys[i]}`);
+        else { parts.push(`${q} &lt; ${keys[i]}`); stopAt = i; break; }
+      }
+      let t = parts.join(', ');
+      if (stopAt >= 0 && stopAt < keys.length - 1) t += ` ⇒ yahin ruk gaye (aage ki ${keys.slice(stopAt + 1).join(', ')} se compare ki zaroorat nahi, keys sorted hain)`;
+      return { text: t, upto: stopAt >= 0 ? keys.slice(0, stopAt + 1) : keys };
+    }
+    function cmpBT(q, keys) {
+      const parts = []; let upto = [];
+      for (let i = 0; i < keys.length; i++) {
+        upto.push(keys[i]);
+        if (q > keys[i]) parts.push(`${q} &gt; ${keys[i]}`);
+        else if (q === keys[i]) { parts.push(`<b>${q} = ${keys[i]}</b>`); break; }
+        else { parts.push(`${q} &lt; ${keys[i]}`); break; }
+      }
+      let t = parts.join(', ');
+      const last = upto[upto.length - 1];
+      if (q <= last && upto.length < keys.length) t += ` ⇒ yahin ruk gaye (aage ki ${keys.slice(upto.length).join(', ')} se compare ki zaroorat nahi, keys sorted hain)`;
+      return { text: t, upto };
+    }
+
+    // ---------- B+ point search ----------
+    function bpPoint(q) {
+      const T = BP, steps = [], edges = {};
+      const c0 = bpChild(T.root.keys, q), cm0 = cmpBP(q, T.root.keys);
+      const eq0 = T.root.keys.includes(q) ? ` (B+ me internal key sirf raasta hai, barabar ho to <b>right pointer</b> lete hain)` : '';
+      steps.push(S({ visit: [T.root.id], slots: cm0.upto.map(k => slotRef(T.root, k)), count: 'Nodes Read: 1',
+        log: L('Level 0 (Root) padha', `${cm0.text} ⇒ <b>P${c0 + 1}</b> (${rangeLabel(T.root.keys, c0)})${eq0}`, `Root me <b>Pr nahi hai</b> (sirf signboard), isliye data yahan nahi milega. <b>P${c0 + 1}</b> follow ⇒ Level 1 ka node ${c0 + 1}.`) }));
+      edges[T.root.edgeIds[c0]] = true;
+      const n1 = T.l1[c0], K = n1.keys[0], c1 = q >= K ? 1 : 0, leaf = n1.children[c1];
+      steps.push(S({ visit: [n1.id], slots: [slotRef(n1, K)], edges: { ...edges }, count: 'Nodes Read: 2',
+        log: L('Level 1 padha', `${q} ${q >= K ? '≥' : '&lt;'} ${K} ⇒ <b>${c1 ? 'right pointer P2' : 'left pointer P1'}</b>${q === K ? ' (barabar mila: B+ me right jaate hain)' : ''}`, `Yahan bhi <b>Pr nahi</b>. <b>P${c1 + 1}</b> follow ⇒ Level 2 ka leaf <b>[${leaf.keys.join(', ')}]</b>.`) }));
+      edges[n1.edgeIds[c1]] = true;
+      const found = leaf.keys.includes(q);
+      steps.push(found
+        ? S({ found: [leaf.id], slots: [slotRef(leaf, q)], disk: [diskRef(T, q)], edges: { ...edges }, count: 'Nodes Read: 3 (DONE)',
+            log: L('Level 2 (Leaf) padha: mil gaya ✅', `Leaf [${leaf.keys.join(', ')}] me <b>${q} = ${q}</b> ⇒ entry <b>(${q}, Pr${q})</b>.`, `<b>Pr${q}</b> follow ⇒ Disk par <b>Rec ${q}</b>. B+ tree me search <b>hamesha leaf tak</b> jaata hai, isliye 3 nodes padhne pade.`) })
+        : S({ visit: [leaf.id], edges: { ...edges }, count: 'Nodes Read: 3 (DONE)',
+            log: L('Level 2 (Leaf) padha: nahi mila ❌', `Leaf [${leaf.keys.join(', ')}] me ${q} nahi hai.`, `B+ me saari asli keys leaf par hoti hain, to <b>${q} is tree me hai hi nahi</b>. (Ye pakka karne ke liye bhi leaf tak jaana pada.)`) }));
+      return steps;
+    }
+
+    // ---------- B-tree point search ----------
+    function btPoint(q) {
+      const T = BT, steps = [], edges = {};
+      const r = T.root;
+      if (r.keys.includes(q)) {
+        const cm = cmpBT(q, r.keys);
+        steps.push(S({ found: [r.id], slots: [slotRef(r, q)], disk: [diskRef(T, q)], count: 'Nodes Read: 1 (DONE)',
+          log: L('Level 0 (Root) par hi mil gaya ✅', cm.text + ' ⇒ match!', `B-tree me <b>(K, Pr) saath chipke</b> hain, to <b>Pr${q}</b> follow ⇒ Disk par <b>Rec ${q}</b>. Level 1 / 2 jaane ki zaroorat nahi. Sirf 1 node padha.`) }));
+        return steps;
+      }
+      const c0 = btChild(r.keys, q), cm0 = cmpBT(q, r.keys);
+      steps.push(S({ visit: [r.id], slots: cm0.upto.map(k => slotRef(r, k)), count: 'Nodes Read: 1',
+        log: L('Level 0 (Root) padha', `${cm0.text} ⇒ <b>P${c0 + 1}</b> (${rangeLabel(r.keys, c0)})`, `Root me ${q} nahi hai. <b>P${c0 + 1}</b> follow ⇒ Level 1 ka node ${c0 + 1}.`) }));
+      edges[r.edgeIds[c0]] = true;
+      const n1 = T.l1[c0], K = n1.keys[0];
+      if (q === K) {
+        steps.push(S({ found: [n1.id], slots: [slotRef(n1, K)], disk: [diskRef(T, q)], edges: { ...edges }, count: 'Nodes Read: 2 (DONE)',
+          log: L('Level 1 par hi mil gaya ✅', `<b>${q} = ${K}</b> ⇒ match!`, `B-tree me <b>(${K}, Pr${K})</b> yahin chipka hai ⇒ <b>Pr${K}</b> follow ⇒ Disk par <b>Rec ${K}</b>. Level 2 jaane ki zaroorat nahi. Sirf 2 nodes.`) }));
+        return steps;
+      }
+      const c1 = q > K ? 1 : 0, leaf = n1.children[c1];
+      steps.push(S({ visit: [n1.id], slots: [slotRef(n1, K)], edges: { ...edges }, count: 'Nodes Read: 2',
+        log: L('Level 1 padha', `${q} ${q > K ? '&gt;' : '&lt;'} ${K} ⇒ <b>${c1 ? 'right pointer P2' : 'left pointer P1'}</b>`, `Level 1 me bhi ${q} nahi. <b>P${c1 + 1}</b> follow ⇒ Level 2 ka leaf <b>[${leaf.keys.join(', ')}]</b>.`) }));
+      edges[n1.edgeIds[c1]] = true;
+      const found = leaf.keys.includes(q);
+      steps.push(found
+        ? S({ found: [leaf.id], slots: [slotRef(leaf, q)], disk: [diskRef(T, q)], edges: { ...edges }, count: 'Nodes Read: 3 (DONE)',
+            log: L('Level 2 (Leaf) par mila ✅', `Leaf [${leaf.keys.join(', ')}] me <b>${q} = ${q}</b>.`, `<b>Pr${q}</b> follow ⇒ Disk par <b>Rec ${q}</b>. Leaf key ke liye poore 3 levels jaana pada.`) })
+        : S({ visit: [leaf.id], edges: { ...edges }, count: 'Nodes Read: 3 (DONE)',
+            log: L('Level 2 (Leaf) padha: nahi mila ❌', `Leaf [${leaf.keys.join(', ')}] me ${q} nahi hai.`, `B-tree me bhi har key kisi na kisi node me hoti hai. Root, Level 1 aur leaf, teeno me nahi mili, to <b>${q} tree me hai hi nahi</b>.`) }));
+      return steps;
+    }
+
+    // ---------- B+ range ----------
+    function bpRange(lo, hi) {
+      const T = BP, steps = [], edges = {}, coll = [], foundLeaves = [];
+      const c0 = bpChild(T.root.keys, lo), cm0 = cmpBP(lo, T.root.keys);
+      steps.push(S({ visit: [T.root.id], slots: cm0.upto.map(k => slotRef(T.root, k)), count: 'Nodes Read: 1',
+        log: L(`Start key ${lo} dhoondho: Level 0 (Root)`, `${cm0.text} ⇒ <b>P${c0 + 1}</b> (${rangeLabel(T.root.keys, c0)})`, `Root me Pr nahi. <b>P${c0 + 1}</b> follow ⇒ Level 1.`) }));
+      edges[T.root.edgeIds[c0]] = true;
+      const n1 = T.l1[c0], K = n1.keys[0], c1 = lo >= K ? 1 : 0;
+      steps.push(S({ visit: [n1.id], slots: [slotRef(n1, K)], edges: { ...edges }, count: 'Nodes Read: 2',
+        log: L('Level 1', `${lo} ${lo >= K ? '≥' : '&lt;'} ${K} ⇒ <b>${c1 ? 'right pointer P2' : 'left pointer P1'}</b>`, `P${c1 + 1} follow ⇒ Level 2 ka leaf <b>[${n1.children[c1].keys.join(', ')}]</b>.`) }));
+      edges[n1.edgeIds[c1]] = true;
+      let li = 2 * c0 + c1, n = 2, done = false;
+      while (!done && li < T.leaves.length) {
+        const leaf = T.leaves[li]; n++;
+        const lines = []; let stopKey = null;
+        for (const k of leaf.keys) {
+          if (k > hi) { stopKey = k; lines.push(`<b>${k} &gt; ${hi}</b> ⇒ range ke bahar`); break; }
+          if (k >= lo) { coll.push({ node: leaf, key: k }); lines.push(`${lo} ≤ ${k} ≤ ${hi} ✔`); }
+          else lines.push(`${k} &lt; ${lo} ⇒ range se pehle, chhodo`);
+        }
+        if (!foundLeaves.includes(leaf.id) && leaf.keys.some(k => k >= lo && k <= hi)) foundLeaves.push(leaf.id);
+        const hasNext = li + 1 < T.leaves.length;
+        let ptr;
+        if (stopKey !== null) { ptr = `Range khatam ⇒ <b>ruk jao</b>. Total <b>${n} nodes</b> (${2} raasta + ${n - 2} leaves).`; done = true; }
+        else if (hasNext) { ptr = `Leaf khatam par abhi bhi keys ≤ ${hi}. Upar nahi jaana, seedha <b>next →</b> pointer follow ⇒ agla leaf.`; edges[`bpt-next-${li}`] = true; }
+        else { ptr = `<b>next = null</b>, tree khatam ⇒ range yahin khatam. Total <b>${n} nodes</b>.`; done = true; }
+        const collected = coll.map(c => c.key);
+        steps.push(S({ found: [...foundLeaves], visit: leaf.keys.length && !foundLeaves.includes(leaf.id) ? [leaf.id] : [], slots: coll.map(c => slotRef(c.node, c.key)), disk: coll.map(c => diskRef(T, c.key)), edges: { ...edges }, count: `Nodes Read: ${n}${done ? ' (DONE)' : ''}`,
+          log: L(`${n === 3 ? 'Leaf' : 'next → Leaf'} [${leaf.keys.join(', ')}]${done ? ' : range khatam ✅' : ''}`, lines.join(', ') + (collected.length ? ` &nbsp;|&nbsp; ab tak utha: <b>${collected.join(', ')}</b>` : ''), ptr) }));
+        li++;
+      }
+      return steps;
+    }
+
+    // ---------- B-tree range (in-order traversal) ----------
+    function btRange(lo, hi) {
+      const T = BT, steps = [], edges = {}, coll = [], foundNodes = [];
+      let stopFlag = false, visits = 0;
+      function run(node, depth, i0, isReturn) {
+        const acts = []; let i = i0, mode = isReturn ? 'key' : 'child', descendIdx = -1;
+        for (;;) {
+          if (mode === 'child') {
+            if (node.children && i < node.children.length) {
+              const skip = (i < node.keys.length && node.keys[i] <= lo);
+              if (!skip) { acts.push({ t: 'desc', i }); descendIdx = i; break; }
+              acts.push({ t: 'skip', i });
+            }
+            mode = 'key';
+          }
+          if (i < node.keys.length) {
+            const k = node.keys[i];
+            if (k > hi) { acts.push({ t: 'stop', k }); stopFlag = true; break; }
+            if (k >= lo) { acts.push({ t: 'take', k }); coll.push({ node, key: k }); if (!foundNodes.includes(node.id)) foundNodes.push(node.id); }
+            else acts.push({ t: 'low', k });
+            i++; mode = 'child';
+          } else { acts.push({ t: 'end' }); break; }
+        }
+        visits++;
+        const cmp = [], ptr = [];
+        acts.forEach(a => {
+          if (a.t === 'take') { cmp.push(`${lo} ≤ ${a.k} ≤ ${hi} ✔ ⇒ <b>(${a.k}, Pr${a.k})</b> ka Rec ${a.k} utha liya`); }
+          else if (a.t === 'low') cmp.push(`${a.k} &lt; ${lo} ⇒ range se pehle, chhodo`);
+          else if (a.t === 'stop') { cmp.push(`<b>${a.k} &gt; ${hi}</b> ⇒ range ke bahar`); ptr.push(`Range khatam ⇒ <b>ruk jao</b>. Total <b>${visits} node visits</b>.`); }
+          else if (a.t === 'skip') cmp.push(`P${a.i + 1} ke neeche ki saari keys &lt; ${node.keys[a.i]} ≤ ${lo}, yaani start se chhoti ⇒ <b>P${a.i + 1} skip</b>`);
+          else if (a.t === 'desc') {
+            const ch = node.children[a.i];
+            ptr.push(`<b>P${a.i + 1}</b> follow ⇒ ${lvlName(depth + 1)} ${ch.children ? '(neeche aur bhi keys ho sakti hain)' : 'leaf [' + ch.keys.join(', ') + ']'}.`);
+          } else if (a.t === 'end') ptr.push(depth === 2 ? '<b>Leaf me next → pointer nahi hai</b>, aage nahi ja sakte ⇒ wapas <b>parent</b> par jana padega.' : 'Is node ki keys khatam.');
+        });
+        const title = (isReturn ? 'Wapas ' : '') + lvlName(depth) + (isReturn ? ' (parent dobara padha)' : ' padha') + ` · keys [${node.keys.join(', ')}]`;
+        steps.push(S({ visit: [node.id], found: [...foundNodes], slots: coll.map(c => slotRef(c.node, c.key)), disk: coll.map(c => diskRef(T, c.key)), edges: { ...edges }, count: `Node visits: ${visits}`,
+          log: L(title, cmp.join('<br>'), ptr.join(' ')) }));
+        if (descendIdx >= 0) {
+          edges[node.edgeIds[descendIdx]] = true;
+          run(node.children[descendIdx], depth + 1, 0, false);
+          if (!stopFlag && descendIdx < node.keys.length) run(node, depth, descendIdx, true);
+        }
+      }
+      run(T.root, 0, 0, false);
+      steps[steps.length - 1].count += ' (DONE)';
+      return steps;
+    }
+
+    function makeScenario(name, bplus, btree) {
+      return { name, bplus, btree, steps: Math.max(bplus.length, btree.length) };
+    }
+
+    // ---------- player ----------
+    function plRender() {
+      const sc = PL.scen;
+      if (!sc) return;
+      document.querySelectorAll('.hl-visit, .hl-found, .hl-slot, .hl-disk').forEach(el => el.classList.remove('hl-visit', 'hl-found', 'hl-slot', 'hl-disk'));
+      const i = PL.step;
+      const bp = sc.bplus[Math.min(i, sc.bplus.length - 1)];
+      const bt = sc.btree[Math.min(i, sc.btree.length - 1)];
+      const el = ref => slotMap.get(ref) || document.getElementById(ref);
+      [bp, bt].forEach(sn => {
+        sn.visit.forEach(id => { const e = el(id); e && e.classList.add('hl-visit'); });
+        sn.found.forEach(id => { const e = el(id); e && e.classList.add('hl-found'); });
+        sn.slots.forEach(id => { const e = el(id); e && e.classList.add('hl-slot'); });
+        sn.disk.forEach(id => { const e = el(id); e && e.classList.add('hl-disk'); });
+      });
+      document.getElementById('bplus-steps').textContent = bp.count;
+      document.getElementById('btree-steps').textContent = bt.count;
+      document.getElementById('bplus-log').innerHTML = (i > sc.bplus.length - 1 ? '<div style="opacity:.8;margin-bottom:4px;">✔ B+ tree ka kaam pehle hi khatam (neeche last step ka result dikh raha hai).</div>' : '') + bp.log;
+      document.getElementById('btree-log').innerHTML = (i > sc.btree.length - 1 ? '<div style="opacity:.8;margin-bottom:4px;">✔ B-tree ka kaam pehle hi khatam (neeche last step ka result dikh raha hai).</div>' : '') + bt.log;
+      drawAllLines(Object.assign({}, bp.edges, bt.edges));
+      document.getElementById('pl-step').textContent = sc.name + ' · Step ' + (i + 1) + ' / ' + sc.steps;
+      document.getElementById('pl-bar-i').style.width = ((i + 1) / sc.steps * 100) + '%';
+      document.getElementById('pl-prev').disabled = i === 0;
+      document.getElementById('pl-next').disabled = i === sc.steps - 1;
+      document.getElementById('pl-play').textContent = PL.playing ? '⏸ Pause' : (i === sc.steps - 1 ? '↻ Replay' : '▶ Play');
+    }
+    function plStop() { PL.playing = false; if (PL.timer) { clearInterval(PL.timer); PL.timer = null; } }
+    function plStart() {
+      plStop();
+      PL.playing = true;
+      PL.timer = setInterval(() => {
+        if (PL.step < PL.scen.steps - 1) { PL.step++; plRender(); }
+        else { plStop(); plRender(); }
+      }, PL.speed);
+      plRender();
+    }
+    function startScenario(sc) {
+      clearTimers();
+      plStop();
+      PL.scen = sc;
+      PL.step = 0;
+      document.getElementById('narration-area').classList.remove('hidden');
+      document.getElementById('player').classList.remove('hidden');
+      plRender();
+      plStart();
+    }
+    function plToggle() {
+      const sc = PL.scen; if (!sc) return;
+      if (PL.playing) { plStop(); plRender(); return; }
+      if (PL.step >= sc.steps - 1) PL.step = 0;
+      plStart();
+    }
+    function plNext() { const sc = PL.scen; if (!sc) return; plStop(); if (PL.step < sc.steps - 1) PL.step++; plRender(); }
+    function plPrev() { const sc = PL.scen; if (!sc) return; plStop(); if (PL.step > 0) PL.step--; plRender(); }
+    function plReset() { const sc = PL.scen; if (!sc) return; plStop(); PL.step = 0; plRender(); }
+    function plSpeed() { PL.speed = parseInt(document.getElementById('pl-speed').value, 10); if (PL.playing) plStart(); }
+
+    function startPoint(q) { startScenario(makeScenario('Search ' + q, bpPoint(q), btPoint(q))); }
+    function startRange(lo, hi) { startScenario(makeScenario('Range ' + lo + ' → ' + hi, bpRange(lo, hi), btRange(lo, hi))); }
+    function simulateSearch50() { startPoint(50); }
+    function simulateSearch35() { startPoint(35); }
+    function simulateSearch25() { startPoint(25); }
+    function simulateRange() { startRange(20, 65); }
+
+    // ---------- manual search bar ----------
+    function manualMsg(t) { document.getElementById('manual-msg').textContent = t || ''; }
+    function readNum(id) {
+      const v = document.getElementById(id).value.trim();
+      if (v === '' || !/^-?\d+$/.test(v)) return null;
+      return parseInt(v, 10);
+    }
+    function manualSearch() {
+      const q = readNum('m-key');
+      if (q === null) { manualMsg('Pehle ek poora number (jaise 35) daalo.'); return; }
+      manualMsg(''); startPoint(q);
+    }
+    function manualRange() {
+      let lo = readNum('m-lo'), hi = readNum('m-hi');
+      if (lo === null || hi === null) { manualMsg('Range ke liye dono number (from aur to) daalo.'); return; }
+      if (lo > hi) { const t = lo; lo = hi; hi = t; document.getElementById('m-lo').value = lo; document.getElementById('m-hi').value = hi; }
+      manualMsg(''); startRange(lo, hi);
+    }
+
+    // ==================== INSPECTOR ON CLICK ====================
+    function inspect(type) {
+      const box = document.getElementById('inspector-box');
+      if (type === 'bpt-internal') {
+        box.innerHTML = `
+          <div style="font-size: 13px; font-weight: 700; color: #60a5fa; margin-bottom: 4px;">
+            🔵 B+ Tree Internal Node (Level 0 Root ya Level 1 Middle Node)
+          </div>
+          <p style="font-size: 12.5px; color: #e2e8f0;">
+            <b>Isme kya hai?</b> Sirf <span class="mono" style="color:#93c5fd;">Tree Pointers (P1..P4)</span> aur <span class="mono" style="color:#fed7aa;">Search Keys (K)</span>. Yahan <b>Pr (Record Pointer) bilkul nahi hota</b>.<br/>
+            <b>Kyun?</b> Taaki ek block mein zyada keys aur pointers aa sakein (High Fan-out → Tree ki height kam rahe).
+          </p>
+        `;
+      } else if (type === 'bpt-leaf') {
+        box.innerHTML = `
+          <div style="font-size: 13px; font-weight: 700; color: #34d399; margin-bottom: 4px;">
+            🟢 B+ Tree Leaf Node (Sabse Niche Wala Level 2)
+          </div>
+          <p style="font-size: 12.5px; color: #e2e8f0;">
+            <b>Isme kya hai?</b> Saari keys ke saath unke asli <span class="mono" style="color:#fcd34d;">Record Pointers (Pr)</span> aur aakhir mein ek <span class="mono" style="color:#6ee7b7;">next →</span> pointer jo agle leaf se judta hai.<br/>
+            <b>Note:</b> Upar wale Level 0/1 ki keys (jaise 20, 35, 50) yahan <b>duplicate/copy</b> hokar bhi rehti hain!
+          </p>
+        `;
+      } else {
+        box.innerHTML = `
+          <div style="font-size: 13px; font-weight: 700; color: #93c5fd; margin-bottom: 4px;">
+            🔵 B-Tree Node (Level 0, 1, ya 2 — Sabka Structure Same!)
+          </div>
+          <p style="font-size: 12.5px; color: #e2e8f0;">
+            <b>Isme kya hai?</b> Har key ke saath uska <span class="mono" style="color:#fcd34d;">Pr (Record Pointer)</span> wahin chipka rehta hai. Koi duplicate key nahi hoti, aur Level 2 ke leaves aapas mein <b>linked nahi</b> hote.
+          </p>
+        `;
+      }
+    }
+
+    window.addEventListener('load', () => { tagSlots(); drawAllLines({}); });
+    window.addEventListener('resize', () => drawAllLines({}));
+  </script>
+</body>
+</html>
