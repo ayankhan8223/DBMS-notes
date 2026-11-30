@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B-Tree vs B+ Tree — Insertion &amp; Deletion Visual Lab</title>
+  <style>
+    :root{--bg:#0b1120;--panel:#111827;--border:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--blue:#3b82f6;--green:#10b981;--amber:#f59e0b;--rose:#f43f5e;--orange:#fb923c;--purple:#a78bfa;--cyan:#38bdf8}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;overflow-x:hidden}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    header{background:rgba(15,23,42,.92);border-bottom:1px solid var(--border);padding:14px 20px}
+    .hi{max-width:1400px;margin:0 auto}
+    .pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid rgba(99,102,241,.4);background:rgba(99,102,241,.15);color:#a5b4fc}
+    h1{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
+    .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin-top:8px}
+    .legend span{display:inline-flex;align-items:center;gap:6px;background:#0f172a;border:1px solid var(--border);padding:4px 9px;border-radius:8px;color:var(--muted)}
+    .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+    main{max-width:1400px;margin:0 auto;padding:16px 20px 36px;display:flex;flex-direction:column;gap:16px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+    .rule{font-size:12.5px;color:#cbd5e1}
+    .rule b{color:#fde68a}
+    button{border:none;border-radius:10px;padding:9px 13px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:#fff;font-family:inherit;transition:filter .15s,transform .12s}
+    button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}button:disabled{opacity:.4;cursor:not-allowed;filter:none}
+    .b-amber{background:#d97706}.b-green{background:#059669}.b-rose{background:#e11d48}.b-blue{background:#2563eb}.b-dark{background:#1e293b;border:1px solid #334155;color:#e2e8f0}
+    .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+    .row+.row{margin-top:10px}
+    label{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+    input[type=text]{background:#020617;color:var(--text);border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;width:190px}
+    input[type=text].w2{width:130px}
+    input:focus,select:focus{outline:2px solid #3b82f6;outline-offset:1px}
+    select{background:#020617;color:var(--text);border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:12px}
+    .sec{font-size:12px;font-weight:700;color:#fde68a;margin-bottom:8px}
+    .hint{font-size:11.5px;color:var(--muted);margin-top:8px}
+    .msg{font-size:12px;color:#fda4af;min-height:16px;margin-top:6px}
+    .bar{height:5px;border-radius:99px;background:#1e293b;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#10b981);transition:width .3s}
+    .stepl{margin-left:auto;font-size:12px;color:#fde68a}
+    .narr{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+    .np{border-radius:10px;padding:11px 14px;font-size:12.5px}
+    .np.bp{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35);color:#d1fae5}
+    .np.bt{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.35);color:#dbeafe}
+    .nt{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:flex;justify-content:space-between;gap:8px}
+    .np .ttl{font-weight:800;margin-bottom:3px}
+    .hidden{display:none!important}
+    .tcard{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px}
+    .tcard.bp{border-color:rgba(16,185,129,.4)}.tcard.bt{border-color:rgba(59,130,246,.4)}
+    .th{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+    .tag{font-size:10px;font-weight:800;padding:2px 8px;border-radius:6px;border:1px solid}
+    .tag.bp{background:rgba(16,185,129,.2);color:#6ee7b7;border-color:rgba(16,185,129,.45)}
+    .tag.bt{background:rgba(59,130,246,.2);color:#93c5fd;border-color:rgba(59,130,246,.45)}
+    .stat{font-size:11.5px;color:var(--muted)}
+    .scroll{overflow-x:auto;padding:4px 0 10px}
+    .stage{display:flex;justify-content:center;min-width:max-content;padding:6px 10px;min-height:150px}
+    /* tree */
+    ul.tree,ul.tree ul{list-style:none}
+    ul.tree ul{display:flex;justify-content:center;padding-top:30px;position:relative}
+    ul.tree li{position:relative;display:flex;flex-direction:column;align-items:center;padding:30px 7px 0}
+    ul.tree>li{padding-top:0}
+    ul.tree li::before,ul.tree li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:30px;border-top:2px solid #64748b}
+    ul.tree li::after{right:auto;left:50%;border-left:2px solid #64748b}
+    ul.tree>li::before,ul.tree>li::after{display:none}
+    ul.tree li:only-child::before,ul.tree li:only-child::after{display:none}
+    ul.tree li:first-child::before,ul.tree li:last-child::after{border:0}
+    ul.tree li:last-child::before{border-right:2px solid #64748b;border-radius:0 8px 0 0}
+    ul.tree li:first-child::after{border-radius:8px 0 0 0}
+    ul.tree ul::before{content:"";position:absolute;top:0;left:50%;border-left:2px solid #64748b;height:30px}
+    .nd{display:flex;align-items:stretch;border:2px solid var(--nc);border-radius:10px;background:#020617;overflow:hidden;transition:box-shadow .25s,border-color .25s}
+    .bp .nd.int{--nc:rgba(59,130,246,.75)}.bp .nd.lf{--nc:rgba(16,185,129,.8)}.bt .nd{--nc:rgba(59,130,246,.75)}
+    .kc{font:700 13.5px ui-monospace,Menlo,monospace;padding:5px 9px;border-right:1px solid rgba(148,163,184,.25);color:#fed7aa;background:rgba(251,146,60,.14);min-width:34px;text-align:center}
+    .kc:last-of-type{border-right:0}
+    .bp .nd.lf .kc{color:#fde68a;background:rgba(245,158,11,.16)}
+    .kc.new{background:var(--amber);color:#1b2438}
+    .kc.strike{background:rgba(244,63,94,.3);color:#fecdd3;text-decoration:line-through}
+    .kc.up{background:rgba(167,139,250,.35);color:#ede9fe}
+    .kc.hit{background:var(--amber);color:#1b2438}
+    .nd.seen{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 1px rgba(56,189,248,.3)}
+    .pc{display:flex;align-items:center;font:700 11px ui-monospace,Menlo,monospace;padding:0 6px;background:rgba(59,130,246,.22);color:#93c5fd;border-right:1px solid rgba(148,163,184,.25)}
+    .kc .prc{font-style:normal;font-size:10px;margin-left:6px;padding-left:6px;border-left:1px solid rgba(245,158,11,.6);color:#fcd34d}
+    .kc.new .prc,.kc.hit .prc{color:#3d3000;border-color:rgba(0,0,0,.35)}
+    .kc{display:inline-flex;align-items:center;justify-content:center}
+    .kc.gl{background:rgba(56,189,248,.3);color:#e0f2fe}
+    .kc.gr{background:rgba(16,185,129,.32);color:#d1fae5}
+    .flt{font:800 13px ui-monospace,Menlo,monospace;color:#ede9fe;background:rgba(167,139,250,.35);border:1.5px solid #a78bfa;border-radius:99px;padding:2px 12px;margin-bottom:6px;animation:fltb 1s ease-in-out infinite}
+    @keyframes fltb{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .bp .nd .kc.gl,.bt .nd .kc.gl{background:rgba(56,189,248,.3)!important;color:#e0f2fe!important}
+    .bp .nd .kc.gr,.bt .nd .kc.gr{background:rgba(16,185,129,.32)!important;color:#d1fae5!important}
+    .bp .nd .kc.up,.bt .nd .kc.up{background:rgba(167,139,250,.38)!important;color:#ede9fe!important}
+    .bp .nd .kc.new,.bt .nd .kc.new,.bp .nd .kc.hit,.bt .nd .kc.hit{background:var(--amber)!important;color:#1b2438!important}
+    .bp .nd .kc.strike,.bt .nd .kc.strike{background:rgba(244,63,94,.3)!important;color:#fecdd3!important}
+    .bp .nd .kc.mv,.bt .nd .kc.mv{background:rgba(56,189,248,.35)!important;color:#e0f2fe!important}
+    ul.tree li::before,ul.tree li::after,ul.tree ul::before{display:none!important}
+    .stage{position:relative}
+    ul.tree{position:relative;z-index:1}
+    svg.ov{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+    .pc.hot{background:var(--amber)!important;color:#1b2438!important}
+    .kc.mv{background:rgba(56,189,248,.35);color:#e0f2fe}
+    .nx{display:flex;align-items:center;padding:0 7px;font:700 11px ui-monospace,monospace;color:#6ee7b7;background:rgba(16,185,129,.12);border-left:1px dashed rgba(16,185,129,.6)}
+    .empty{font:600 12px ui-monospace,monospace;color:var(--muted);padding:6px 10px}
+    .nd.active{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(56,189,248,.45),0 0 14px rgba(56,189,248,.35)}
+    .nd.over{border-color:var(--rose);box-shadow:0 0 0 2px rgba(244,63,94,.5),0 0 14px rgba(244,63,94,.4)}
+    .nd.under{border-color:var(--orange);box-shadow:0 0 0 2px rgba(251,146,60,.55),0 0 14px rgba(251,146,60,.4)}
+    .nd.created{border-color:var(--green);border-style:dashed;box-shadow:0 0 0 2px rgba(16,185,129,.45),0 0 14px rgba(16,185,129,.4)}
+    .nd.merged{border-color:var(--purple);box-shadow:0 0 0 2px rgba(167,139,250,.5),0 0 14px rgba(167,139,250,.4)}
+    .key{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin-top:6px}
+    .key span{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
+    .sw{width:12px;height:12px;border-radius:3px;border:2px solid;display:inline-block}
+  </style>
+</head>
+<body>
+<header>
+  <div class="hi">
+    <span class="pill mono">15.7 · INSERT &amp; DELETE VISUALIZER</span>
+    <h1>Insertion, Deletion aur Range: <span style="color:#60a5fa">B-Tree</span> vs <span style="color:#34d399">B+ Tree</span></h1>
+    <div class="legend mono">
+      <span><i class="dot" style="background:#38bdf8"></i>active node (abhi dekh rahe hain)</span>
+      <span><i class="dot" style="background:#f43f5e"></i>overflow (max se zyada keys)</span>
+      <span><i class="dot" style="background:#3b82f6"></i><b>P1, P2…</b> = child (tree) pointer</span>
+      <span><i class="dot" style="background:#fb923c"></i><b>key</b> (number)</span>
+      <span><i class="dot" style="background:#f59e0b"></i><b>Pr</b> = record pointer (data ki taraf)</span>
+      <span><i class="dot" style="background:#fb923c"></i>underflow (min se kam)</span>
+      <span><i class="dot" style="background:#10b981"></i>naya node (split se bana)</span>
+      <span><i class="dot" style="background:#a78bfa"></i>merge hua node</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card rule">
+    <b>Order p:</b> ek node me max <b>p − 1 keys</b> (p children). p = 4 ⇒ max 3 keys; p = 3 ⇒ max 2 keys. Overflow = max se ek zyada key ⇒ split.
+    <b>Leaf (B+):</b> left ko ⌈keys/2⌉ keys, right ki smallest key <b>COPY-UP</b>. <b>Internal (B+) aur B-tree:</b> beech wali key <b>MOVE-UP</b>.
+    <b>Min keys:</b> B+ leaf ⌈(p−1)/2⌉ (p = 4 ⇒ 2, p = 3 ⇒ 1); internal / B-tree node 1 key (2 children); root kam se kam 1 key. <b>Delete:</b> pehle <b>borrow</b> (left sibling, phir right), na ho to <b>merge</b>.
+    B-tree me internal key delete karni ho to <b>predecessor</b> (left subtree ki sabse badi key) se replace.
+    <b>Nodes me:</b> <b>P</b> = child pointer (sirf internal node me). <b>Pr</b> = record pointer: B+ me sirf <b>leaf</b> ki keys ke saath, B-tree me <b>har key</b> ke saath. B+ internal me Pr nahi.
+  </section>
+
+  <section class="card">
+    <div class="sec mono">✍️ Tree banao</div>
+    <div class="row">
+      <label class="mono">Order <select id="order" onchange="changeOrder()"><option value="4" selected>p = 4 (max 3 keys)</option><option value="3">p = 3 (max 2 keys)</option></select></label>
+      <label class="mono">Starting keys <input id="init" type="text" value="5, 15, 25, 35, 45, 55, 10, 20, 30, 40, 50, 60, 65, 70, 75, 80" /></label>
+      <button class="b-blue" onclick="buildInit()">🌱 Build tree</button>
+      <button class="b-dark" onclick="resetDemo()">↺ Demo tree (3 levels)</button>
+      <button class="b-dark" onclick="clearTrees()">🗑 Khali tree</button>
+      <label class="mono"><input type="checkbox" id="showp" checked onchange="redraw()"> P aur Pr dikhao</label>
+    </div>
+    <div class="hint mono">Dono trees ko same keys, same order me insert karke banaya jaata hai (bina animation). Phir neeche se insert / delete / range karke animation dekho.</div>
+    <div class="sec mono" style="margin-top:14px">📚 Lesson ke demos (ek click me poora animation)</div>
+    <div class="row">
+      <button class="b-green" onclick="demo('d12')">Demo 1 + 2 · insert 10…70 (p = 3)</button>
+      <button class="b-green" onclick="demo('d3')">Demo 3 · insert 5, 15, 25 … 30 (p = 4)</button>
+      <button class="b-blue" onclick="demo('d3r')">Demo 3 · Range 18 → 47</button>
+      <button class="b-rose" onclick="demo('del')">Deletion demo · delete 20, 70, 60</button>
+      <button class="b-rose" onclick="demo('bdel')">B-tree deletion · delete 40</button>
+    </div>
+    <div class="hint mono">Demo 1 = B+ tree (upar wala) aur Demo 2 = B-tree (neeche wala), dono ek hi click me same keys 10…70 se bante hain. Deletion demos usi 10…70 wale tree (p = 3) par chalte hain.</div>
+  </section>
+
+  <section class="card">
+    <div class="sec mono">▶ Operation chalao</div>
+    <div class="row">
+      <label class="mono">Key(s) <input id="opkey" class="w2" type="text" placeholder="jaise 32 ya 35, 45" onkeydown="if(event.key==='Enter')doInsert()" /></label>
+      <button class="b-green" onclick="doInsert()">➕ Insert</button>
+      <button class="b-rose" onclick="doDelete()">➖ Delete</button>
+      <span style="color:#475569">|</span>
+      <label class="mono">Range <input id="rlo" class="w2" type="text" style="width:70px" placeholder="from" onkeydown="if(event.key==='Enter')doRange()" /></label>
+      <label class="mono">to <input id="rhi" class="w2" type="text" style="width:70px" placeholder="to" onkeydown="if(event.key==='Enter')doRange()" /></label>
+      <button class="b-blue" onclick="doRange()">⚡ Range</button>
+    </div>
+    <div class="row">
+      <span class="stat mono">Quick (default 3-level tree, p = 4):</span>
+      <button class="b-dark" onclick="quick('i','12, 13')">Insert 12, 13</button>
+      <button class="b-dark" onclick="quick('i','12, 13, 17, 18')">Insert 12, 13, 17, 18</button>
+      <button class="b-dark" onclick="quick('i','32')">Insert 32</button>
+      <button class="b-dark" onclick="quick('d','20')">Delete 20</button>
+      <button class="b-dark" onclick="quick('d','45')">Delete 45</button>
+      <button class="b-dark" onclick="quick('d','75, 80')">Delete 75, 80</button>
+    </div>
+    <div class="hint mono">Demo tree 3 levels ka hai (Root → Level 1 → Leaves). Root split (B+ ki height 3 → 4) dekhne ke liye ek ke baad ek chalao: Insert 12, 13, 17, 18 → Insert 62, 63, 66, 67 → Insert 72, 73, 77, 78.</div>
+    <div id="msg" class="msg mono"></div>
+
+    <div id="player" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <div class="row">
+        <button class="b-dark" onclick="plReset()">⏮ Start</button>
+        <button id="pl-prev" class="b-dark" onclick="plPrev()">◀ Prev</button>
+        <button id="pl-play" class="b-green" onclick="plToggle()">▶ Play</button>
+        <button id="pl-next" class="b-dark" onclick="plNext()">Next ▶</button>
+        <label class="mono">Speed <select id="pl-speed" onchange="plSpeed()"><option value="3800">Slow</option><option value="2600" selected>Normal</option><option value="1400">Fast</option></select></label>
+        <span id="pl-step" class="stepl mono">Step - / -</span>
+      </div>
+      <div class="bar"><i id="pl-bar"></i></div>
+    </div>
+  </section>
+
+  <section id="narr" class="narr hidden">
+    <div class="np bp"><div class="nt"><span>🟢 B+ Tree · kya ho raha hai</span><span id="bp-c" class="mono"></span></div><div id="bp-log"></div></div>
+    <div class="np bt"><div class="nt"><span>🔵 B-Tree · kya ho raha hai</span><span id="bt-c" class="mono"></span></div><div id="bt-log"></div></div>
+  </section>
+
+  <section class="tcard bp">
+    <div class="th"><div><span class="tag bp mono">B+ TREE</span> <span style="font-size:13px;font-weight:700;margin-left:6px">Saari asli keys leaf par · leaves <span style="color:#6ee7b7">next →</span> se linked</span></div><span id="bp-stat" class="stat mono"></span></div>
+    <div class="scroll"><div id="bp-stage" class="stage bp"></div></div>
+  </section>
+
+  <section class="tcard bt">
+    <div class="th"><div><span class="tag bt mono">B-TREE</span> <span style="font-size:13px;font-weight:700;margin-left:6px">Har node me asli keys · leaves linked nahi</span></div><span id="bt-stat" class="stat mono"></span></div>
+    <div class="scroll"><div id="bt-stage" class="stage bt"></div></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  let MAX = 3;            // max keys per node (order p = MAX + 1)
+  let MIN_LEAF = 2;       // B+ leaf minimum keys = ceil((p-1)/2)
+  const MIN_INT = 1;      // internal / B-tree node minimum keys (2 children)
+  function setOrder(p){ MAX = p - 1; MIN_LEAF = Math.ceil((p - 1) / 2); }
+
+  /* ---------- helpers ---------- */
+  function clone(n){ return { id:n.id, leaf:n.leaf, keys:n.keys.slice(), kids:n.kids.map(clone) }; }
+  function K(a){ return a.join(', '); }
+  function Rec(tree, on){ this.t = tree; this.frames = []; this.on = on !== false; }
+  Rec.prototype.add = function(title, body, hl){
+    if(!this.on) return;
+    hl = hl || {};
+    if(this.pe && !hl.edges) hl.edges = this.pe.slice();
+    this.frames.push({ root: clone(this.t.root), title: title, body: body, hl: hl });
+  };
+  function pathEdges(path, last){
+    const e = [];
+    for(let k = 0; k < path.length; k++){ const c = (k + 1 < path.length) ? path[k + 1].n : last; e.push(path[k].n.id + '>' + c.id); }
+    return e;
+  }
+
+  function routeBP(node, key){
+    const parts = []; let c = 0;
+    for(const k of node.keys){ if(key >= k){ parts.push(key + ' ≥ ' + k); c++; } else { parts.push(key + ' &lt; ' + k); break; } }
+    return { txt: parts.join(', '), c: c };
+  }
+  function routeBT(node, key){
+    const parts = []; let c = 0, hit = -1;
+    for(let i = 0; i < node.keys.length; i++){
+      const k = node.keys[i];
+      if(key > k){ parts.push(key + ' &gt; ' + k); c++; }
+      else if(key === k){ parts.push('<b>' + key + ' = ' + k + '</b>'); hit = i; break; }
+      else { parts.push(key + ' &lt; ' + k); break; }
+    }
+    return { txt: parts.join(', '), c: c, hit: hit };
+  }
+  const lv = d => d === 0 ? 'Root' : 'Level ' + d;
+
+
+  /* ---- split, shown in small steps: plan -> split -> key goes up -> parent check ---- */
+  function doSplit(T, node, path, R, bplus){
+    let lvl = path.length - 1, isLeafSplit = node.leaf;
+    for(;;){
+      const copyUp = bplus && node.leaf;   // only B+ leaf split copies the separator
+      let m, up, leftKeys, rightKeys;
+      if(copyUp){ m = Math.ceil(node.keys.length / 2); leftKeys = node.keys.slice(0, m); rightKeys = node.keys.slice(m); up = rightKeys[0]; }
+      else { m = Math.floor(node.keys.length / 2); up = node.keys[m]; leftKeys = node.keys.slice(0, m); rightKeys = node.keys.slice(m + 1); }
+      const kind = node.leaf ? 'Leaf' : 'Internal';
+      // 1) plan: which key goes left, right and up (node is still in one piece)
+      const pk = {};
+      leftKeys.forEach(k => { pk[node.id + '|' + k] = 'gl'; });
+      rightKeys.forEach((k, i) => { pk[node.id + '|' + k] = (copyUp && i === 0) ? 'up' : 'gr'; });
+      if(!copyUp) pk[node.id + '|' + up] = 'up';
+      R.add('Split plan (' + kind + '): kaun kahan jaayega',
+        'Overflow node [' + K(node.keys) + '] ko do hisson me todna hai.<br>' +
+        '<span style="color:#7dd3fc">■ left</span> [' + K(leftKeys) + '] &nbsp; <span style="color:#6ee7b7">■ right</span> [' + K(rightKeys) + '] &nbsp; <span style="color:#c4b5fd">■ upar jaane wali key</span> <b>' + up + '</b><br>' +
+        (copyUp ? 'B+ leaf: separator = right ki smallest key <b>' + up + '</b>. Iski <b>COPY</b> upar jaayegi, asli ' + up + ' right leaf me hi rahegi.'
+                : 'Beech wali key <b>' + up + '</b> upar <b>MOVE</b> hogi: ye na left me rahegi, na right me.'),
+        { over: [node.id], keys: pk });
+      R.pe = null;
+      // 2) split the node
+      const rightN = { id: T.nid(), leaf: node.leaf, keys: rightKeys, kids: node.leaf ? [] : node.kids.slice(m + 1) };
+      node.keys = leftKeys; if(!node.leaf) node.kids = node.kids.slice(0, m + 1);
+      const splitTxt = kind + ' do nodes me bat gaya: left [' + K(leftKeys) + '] | right [' + K(rightKeys) + ']. ' +
+        (copyUp ? 'Ab <b>' + up + '</b> ki <b>copy</b> parent me bhejni hai (⬆). ' + up + ' right leaf me bani rahi.'
+                : 'Beech wali <b>' + up + '</b> kisi child me nahi rahi. Ab wo parent me ja rahi hai (⬆).');
+      if(lvl < 0){
+        const vr = { id: T.nid(), leaf: false, keys: [], kids: [node, rightN] }; T.root = vr;
+        R.add('Split ho gaya ✂️ (root)', splitTxt + '<br>Root ke upar parent nahi hai, isliye <b>naya khaali root</b> bana. Uske liye key <b>' + up + '</b> upar aa rahi hai.', { created: [rightN.id, vr.id], active: [node.id], float: { node: vr.id, text: '⬆ ' + up } });
+        vr.keys = [up];
+        const ko = {}; ko[vr.id + '|' + up] = 'up';
+        R.add('Naya root ⇒ height +1 📈', 'Key <b>' + up + '</b> naye root me aa gayi: root [' + up + '], children left aur right. <b>Tree ki height +1</b> (saare leaves ab bhi same depth par).', { created: [vr.id], keys: ko });
+        break;
+      }
+      const par = path[lvl].n, pi = path[lvl].i;
+      par.kids.splice(pi + 1, 0, rightN);
+      R.add('Split ho gaya ✂️', splitTxt + '<br>Parent [' + K(par.keys) + '] ke andar <b>' + up + '</b> ke liye jagah banani hai.', { created: [rightN.id], active: [node.id], float: { node: par.id, text: '⬆ ' + up } });
+      par.keys.splice(pi, 0, up);
+      const over = par.keys.length > MAX;
+      const ko = {}; ko[par.id + '|' + up] = 'up';
+      R.add('Key parent me aa gayi ⬆', 'Parent ab [' + K(par.keys) + ']' + (over ? ' ⇒ <b>' + par.keys.length + ' keys &gt; max ' + MAX + '</b>, parent bhi overflow! Ab isse bhi split karna padega.' : ' ⇒ ' + par.keys.length + ' keys ≤ max ' + MAX + ', <b>yahin ruk gaye</b>.'),
+        { created: [rightN.id], active: [node.id], over: over ? [par.id] : [], keys: ko });
+      if(!over) break;
+      node = par; lvl--;
+    }
+  }
+
+  /* =========================== B+ TREE =========================== */
+  function BPlus(){ this.n = 0; this.root = { id: this.nid(), leaf: true, keys: [], kids: [] }; }
+  BPlus.prototype.nid = function(){ return 'p' + (++this.n); };
+
+  BPlus.prototype.insert = function(key, R){
+    const path = []; let n = this.root; const lines = [];
+    while(!n.leaf){
+      const r = routeBP(n, key);
+      lines.push(lv(path.length) + ' [' + K(n.keys) + ']: ' + r.txt + ' ⇒ <b>P' + (r.c + 1) + '</b>');
+      path.push({ n: n, i: r.c }); n = n.kids[r.c];
+    }
+    const leaf = n;
+    lines.push('Leaf [' + K(leaf.keys) + '] tak pahunche.');
+    R.pe = pathEdges(path, leaf);
+    R.add('Insert ' + key + ': sahi leaf dhoondo', lines.join('<br>'), { active: path.map(p => p.n.id).concat(leaf.id) });
+    if(leaf.keys.includes(key)){ R.add('Duplicate key', key + ' pehle se leaf me hai. Primary key unique hoti hai, isliye insert nahi hua.', { active: [leaf.id] }); return false; }
+    let pos = 0; while(pos < leaf.keys.length && leaf.keys[pos] < key) pos++;
+    leaf.keys.splice(pos, 0, key);
+    const hk = {}; hk[leaf.id + '|' + key] = 'new';
+    if(leaf.keys.length <= MAX){
+      R.add('Leaf me jagah hai ✅', 'Leaf me ' + key + ' sorted jagah par daal diya: [' + K(leaf.keys) + ']. Ab <b>' + leaf.keys.length + ' keys ≤ max ' + MAX + '</b>, koi split nahi.', { active: [leaf.id], keys: hk });
+      return true;
+    }
+    R.add('Overflow ❗', 'Leaf me ' + key + ' daalne par [' + K(leaf.keys) + '] = <b>' + leaf.keys.length + ' keys &gt; max ' + MAX + '</b>. Split karna padega.', { over: [leaf.id], keys: hk });
+    doSplit(this, leaf, path, R, true);
+    return true;
+  };
+
+  BPlus.prototype.remove = function(key, R){
+    const path = []; let n = this.root; const lines = [];
+    while(!n.leaf){
+      const r = routeBP(n, key);
+      lines.push(lv(path.length) + ' [' + K(n.keys) + ']: ' + r.txt + ' ⇒ <b>P' + (r.c + 1) + '</b>');
+      path.push({ n: n, i: r.c }); n = n.kids[r.c];
+    }
+    const leaf = n;
+    lines.push('Leaf [' + K(leaf.keys) + '] tak pahunche.');
+    R.pe = pathEdges(path, leaf);
+    R.add('Delete ' + key + ': leaf dhoondo', lines.join('<br>'), { active: path.map(p => p.n.id).concat(leaf.id) });
+    if(!leaf.keys.includes(key)){ R.add('Key nahi mili ❌', key + ' leaf me nahi hai, to tree me hai hi nahi. Kuch delete nahi hua.', { active: [leaf.id] }); return false; }
+    const ks = {}; ks[leaf.id + '|' + key] = 'strike';
+    R.add('Leaf se key hatao', 'Leaf [' + K(leaf.keys) + '] se <b>' + key + '</b> hata rahe hain.', { active: [leaf.id], keys: ks });
+    leaf.keys.splice(leaf.keys.indexOf(key), 1);
+    const copyNote = (function f(x){ return !x.leaf && (x.keys.includes(key) || x.kids.some(f)); })(this.root)
+      ? '<br>Note: ' + key + ' upar kisi internal node me <b>copy</b> ke roop me hai, wo <b>wahin rehti hai</b> (ab bhi valid separator hai).' : '';
+    if(path.length === 0 || leaf.keys.length >= MIN_LEAF){
+      R.add('Underflow nahi ✅', 'Leaf [' + K(leaf.keys) + '] me ' + leaf.keys.length + ' key' + (path.length === 0 ? ' (root leaf ko min ki shart nahi)' : ' ≥ min ' + MIN_LEAF) + '. Kuch fix karne ki zaroorat nahi.' + copyNote, { active: [leaf.id] });
+      return true;
+    }
+    R.add('Underflow ❗', 'Leaf [' + K(leaf.keys) + '] me sirf <b>' + leaf.keys.length + ' key &lt; min ' + MIN_LEAF + '</b>. Pehle sibling se borrow try karenge, na ho to merge.' + copyNote, { under: [leaf.id] });
+    R.pe = null;
+    let k = path.length - 1;
+    {
+      const par = path[k].n, i = path[k].i, left = par.kids[i - 1], right = par.kids[i + 1];
+      if(left && left.keys.length > MIN_LEAF){
+        const moved = left.keys.pop(); leaf.keys.unshift(moved); const old = par.keys[i - 1]; par.keys[i - 1] = leaf.keys[0];
+        const mk = {}; mk[leaf.id + '|' + moved] = 'mv'; mk[par.id + '|' + leaf.keys[0]] = 'up';
+        R.add('Borrow (left sibling se) 🔁', 'Left sibling [' + K(left.keys) + '] ke paas min se zyada keys thi. Uski sabse badi key <b>' + moved + '</b> leaf me aa gayi ⇒ [' + K(leaf.keys) + ']. Parent ka separator <b>' + old + ' → ' + leaf.keys[0] + '</b> (leaf ki nayi smallest key). Bas, yahin khatam.', { active: [leaf.id, left.id, par.id], keys: mk });
+        return true;
+      }
+      if(right && right.keys.length > MIN_LEAF){
+        const moved = right.keys.shift(); leaf.keys.push(moved); const old = par.keys[i]; par.keys[i] = right.keys[0];
+        const mk = {}; mk[leaf.id + '|' + moved] = 'mv'; mk[par.id + '|' + right.keys[0]] = 'up';
+        R.add('Borrow (right sibling se) 🔁', 'Right sibling ke paas min se zyada keys thi. Uski sabse chhoti key <b>' + moved + '</b> leaf me aa gayi ⇒ [' + K(leaf.keys) + ']. Parent ka separator <b>' + old + ' → ' + right.keys[0] + '</b> (right sibling ki nayi smallest key). Bas, yahin khatam.', { active: [leaf.id, right.id, par.id], keys: mk });
+        return true;
+      }
+      let survivor, drop, sepIdx;
+      if(left){ survivor = left; drop = leaf; sepIdx = i - 1; } else { survivor = leaf; drop = right; sepIdx = i; }
+      const sep = par.keys[sepIdx];
+      survivor.keys = survivor.keys.concat(drop.keys);
+      par.keys.splice(sepIdx, 1); par.kids.splice(sepIdx + 1, 1);
+      R.add('Merge (leaf + sibling) 🔗', 'Sibling bhi min par hai, borrow nahi ho sakta. Dono leaves ko ek kiya ⇒ [' + K(survivor.keys) + ']. Parent se separator <b>' + sep + '</b> aur ek pointer hata diya. Parent ab [' + K(par.keys) + ']' + (par.keys.length < MIN_INT && par !== this.root ? ' ⇒ <b>underflow</b> ho sakta hai.' : '.'), { merged: [survivor.id], active: [par.id] });
+    }
+    // internal levels
+    for(;;){
+      const cur = path[k].n;
+      if(cur === this.root){
+        if(cur.keys.length === 0){
+          this.root = cur.kids[0];
+          R.add('Root khaali ⇒ height −1 📉', 'Root me 0 keys aur sirf 1 child bacha. Root hata diya, uska child <b>naya root</b> ban gaya. <b>Tree ki height −1</b>.', { merged: [this.root.id] });
+        } else R.add('Root theek hai ✅', 'Root [' + K(cur.keys) + '] ko min ki shart nahi (kam se kam 1 key chahiye). Delete poora.', { active: [cur.id] });
+        break;
+      }
+      if(cur.keys.length >= MIN_INT){ R.add('Parent theek hai ✅', 'Parent [' + K(cur.keys) + '] me ' + cur.keys.length + ' key ≥ min ' + MIN_INT + '. Delete poora.', { active: [cur.id] }); break; }
+      R.add('Parent underflow ❗', 'Parent [' + K(cur.keys) + '] me <b>' + cur.keys.length + ' key &lt; min ' + MIN_INT + '</b>. Iska bhi sibling se borrow / merge karna padega.', { under: [cur.id] });
+      const par = path[k - 1].n, i = path[k - 1].i, left = par.kids[i - 1], right = par.kids[i + 1];
+      if(left && left.keys.length > MIN_INT){
+        const down = par.keys[i - 1], upK = left.keys.pop(), kid = left.kids.pop();
+        cur.keys.unshift(down); cur.kids.unshift(kid); par.keys[i - 1] = upK;
+        const mk = {}; mk[cur.id + '|' + down] = 'mv'; mk[par.id + '|' + upK] = 'up';
+        R.add('Borrow (internal, rotation) 🔁', 'Left sibling ki sabse badi key <b>' + upK + '</b> parent me chadhi, aur parent ki key <b>' + down + '</b> neeche aakar node me aayi. Left sibling ka last child bhi is node ka pehla child bana. Yahin khatam.', { active: [cur.id, left.id, par.id], keys: mk });
+        break;
+      }
+      if(right && right.keys.length > MIN_INT){
+        const down = par.keys[i], upK = right.keys.shift(), kid = right.kids.shift();
+        cur.keys.push(down); cur.kids.push(kid); par.keys[i] = upK;
+        const mk = {}; mk[cur.id + '|' + down] = 'mv'; mk[par.id + '|' + upK] = 'up';
+        R.add('Borrow (internal, rotation) 🔁', 'Right sibling ki sabse chhoti key <b>' + upK + '</b> parent me chadhi, aur parent ki key <b>' + down + '</b> neeche aakar node me aayi. Right sibling ka pehla child bhi is node ka last child bana. Yahin khatam.', { active: [cur.id, right.id, par.id], keys: mk });
+        break;
+      }
+      let survivor, drop, sepIdx;
+      if(left){ survivor = left; drop = cur; sepIdx = i - 1; } else { survivor = cur; drop = right; sepIdx = i; }
+      const down = par.keys[sepIdx];
+      survivor.keys = survivor.keys.concat([down], drop.keys); survivor.kids = survivor.kids.concat(drop.kids);
+      par.keys.splice(sepIdx, 1); par.kids.splice(sepIdx + 1, 1);
+      const mk = {}; mk[survivor.id + '|' + down] = 'mv';
+      R.add('Merge (internal) 🔗', 'Sibling bhi min par. Dono nodes + parent ki separator key <b>' + down + '</b> (neeche aakar) ek node ban gaye ⇒ [' + K(survivor.keys) + ']. Parent ab [' + K(par.keys) + '].', { merged: [survivor.id], active: [par.id], keys: mk });
+      k--;
+    }
+    return true;
+  };
+
+  /* =========================== B-TREE =========================== */
+  function BTree(){ this.n = 0; this.root = { id: this.nid(), leaf: true, keys: [], kids: [] }; }
+  BTree.prototype.nid = function(){ return 't' + (++this.n); };
+
+  BTree.prototype.insert = function(key, R){
+    const path = []; let n = this.root; const lines = [];
+    for(;;){
+      const r = routeBT(n, key);
+      if(r.hit >= 0){
+        lines.push(lv(path.length) + ' [' + K(n.keys) + ']: ' + r.txt + ' ⇒ key pehle se hai');
+        R.pe = pathEdges(path, n);
+        R.add('Insert ' + key + ': search', lines.join('<br>'), { active: path.map(p => p.n.id).concat(n.id) });
+        R.add('Duplicate key', key + ' pehle se tree me hai (' + lv(path.length) + ' me). Insert nahi hua.', { active: [n.id] });
+        return false;
+      }
+      if(n.leaf){ lines.push('Leaf [' + K(n.keys) + '] tak pahunche (' + key + ' nahi mili).'); break; }
+      lines.push(lv(path.length) + ' [' + K(n.keys) + ']: ' + r.txt + ' ⇒ <b>P' + (r.c + 1) + '</b>');
+      path.push({ n: n, i: r.c }); n = n.kids[r.c];
+    }
+    const leaf = n;
+    R.pe = pathEdges(path, leaf);
+    R.add('Insert ' + key + ': sahi leaf dhoondo', lines.join('<br>'), { active: path.map(p => p.n.id).concat(leaf.id) });
+    let pos = 0; while(pos < leaf.keys.length && leaf.keys[pos] < key) pos++;
+    leaf.keys.splice(pos, 0, key);
+    const hk = {}; hk[leaf.id + '|' + key] = 'new';
+    if(leaf.keys.length <= MAX){
+      R.add('Leaf me jagah hai ✅', 'Leaf me ' + key + ' sorted jagah par daal diya: [' + K(leaf.keys) + ']. Ab <b>' + leaf.keys.length + ' keys ≤ max ' + MAX + '</b>, koi split nahi.', { active: [leaf.id], keys: hk });
+      return true;
+    }
+    R.add('Overflow ❗', 'Leaf me ' + key + ' daalne par [' + K(leaf.keys) + '] = <b>' + leaf.keys.length + ' keys &gt; max ' + MAX + '</b>. Split karna padega.', { over: [leaf.id], keys: hk });
+    doSplit(this, leaf, path, R, false);
+    return true;
+  };
+
+  BTree.prototype.remove = function(key, R){
+    const path = []; let n = this.root; const lines = []; let hitIdx = -1;
+    for(;;){
+      const r = routeBT(n, key);
+      if(r.hit >= 0){ hitIdx = r.hit; lines.push(lv(path.length) + ' [' + K(n.keys) + ']: ' + r.txt + ' ⇒ <b>mil gayi</b>'); break; }
+      if(n.leaf){ lines.push('Leaf [' + K(n.keys) + '] tak pahunche, ' + key + ' nahi mili.'); break; }
+      lines.push(lv(path.length) + ' [' + K(n.keys) + ']: ' + r.txt + ' ⇒ <b>P' + (r.c + 1) + '</b>');
+      path.push({ n: n, i: r.c }); n = n.kids[r.c];
+    }
+    R.pe = pathEdges(path, n);
+    R.add('Delete ' + key + ': key dhoondo', lines.join('<br>'), { active: path.map(p => p.n.id).concat(n.id) });
+    if(hitIdx < 0){ R.add('Key nahi mili ❌', key + ' tree me nahi hai. Kuch delete nahi hua.', { active: [n.id] }); return false; }
+    let leaf = n;
+    if(!n.leaf){
+      path.push({ n: n, i: hitIdx });
+      let c = n.kids[hitIdx];
+      while(!c.leaf){ path.push({ n: c, i: c.kids.length - 1 }); c = c.kids[c.kids.length - 1]; }
+      const pred = c.keys[c.keys.length - 1];
+      const ks = {}; ks[n.id + '|' + key] = 'strike';
+      R.add('Internal key delete: predecessor se replace', key + ' <b>internal node</b> me hai. Seedha hata nahi sakte (neeche ke child pointers toot jaate). <b>Predecessor</b> = left subtree ki sabse badi key = <b>' + pred + '</b>. Isse ' + key + ' ki jagah rakhenge, phir ' + pred + ' ko leaf se delete karenge.', { active: [n.id, c.id], keys: ks });
+      n.keys[hitIdx] = pred;
+      const mk = {}; mk[n.id + '|' + pred] = 'up';
+      R.add('Replace ho gaya', 'Node me ' + key + ' ki jagah <b>' + pred + '</b> aa gayi: [' + K(n.keys) + ']. Ab leaf [' + K(c.keys) + '] se ' + pred + ' hatani hai.', { active: [n.id, c.id], keys: mk });
+      leaf = c; key = pred;
+    }
+    const ks2 = {}; ks2[leaf.id + '|' + key] = 'strike';
+    R.add('Leaf se key hatao', 'Leaf [' + K(leaf.keys) + '] se <b>' + key + '</b> hata rahe hain.', { active: [leaf.id], keys: ks2 });
+    leaf.keys.splice(leaf.keys.indexOf(key), 1);
+    let cur = leaf, k = path.length - 1, first = true;
+    for(;;){
+      if(cur === this.root){
+        if(cur.keys.length === 0 && cur.kids.length > 0){
+          this.root = cur.kids[0];
+          R.add('Root khaali ⇒ height −1 📉', 'Root me 0 keys aur sirf 1 child bacha. Root hata diya, child <b>naya root</b> ban gaya. <b>Tree ki height −1</b>.', { merged: [this.root.id] });
+        } else R.add('Root theek hai ✅', 'Root [' + K(cur.keys) + '] ko min ki shart nahi. Delete poora.', { active: [cur.id] });
+        break;
+      }
+      if(cur.keys.length >= MIN_INT){ R.add(first ? 'Underflow nahi ✅' : 'Parent theek hai ✅', (first ? 'Leaf' : 'Node') + ' [' + K(cur.keys) + '] me ' + cur.keys.length + ' key ≥ min ' + MIN_INT + '. Delete poora.', { active: [cur.id] }); break; }
+      R.add(first ? 'Underflow ❗' : 'Parent underflow ❗', (first ? 'Leaf' : 'Node') + ' [' + K(cur.keys) + '] me <b>' + cur.keys.length + ' key &lt; min ' + MIN_INT + '</b>. Sibling se borrow, na ho to merge.', { under: [cur.id] });
+      first = false; R.pe = null;
+      const par = path[k - 1] ? path[k - 1].n : null;
+      // parent of cur is path[k].n when cur is leaf; handle indexing uniformly
+      const P = path[k].n, i = path[k].i, left = P.kids[i - 1], right = P.kids[i + 1];
+      if(left && left.keys.length > MIN_INT){
+        const down = P.keys[i - 1], upK = left.keys.pop();
+        cur.keys.unshift(down); P.keys[i - 1] = upK; if(!cur.leaf) cur.kids.unshift(left.kids.pop());
+        const mk = {}; mk[cur.id + '|' + down] = 'mv'; mk[P.id + '|' + upK] = 'up';
+        R.add('Borrow (rotation, left se) 🔁', 'Left sibling ki sabse badi key <b>' + upK + '</b> parent me chadhi, aur parent ki key <b>' + down + '</b> neeche aakar node me aayi (B-tree me rotation). Yahin khatam.', { active: [cur.id, left.id, P.id], keys: mk });
+        break;
+      }
+      if(right && right.keys.length > MIN_INT){
+        const down = P.keys[i], upK = right.keys.shift();
+        cur.keys.push(down); P.keys[i] = upK; if(!cur.leaf) cur.kids.push(right.kids.shift());
+        const mk = {}; mk[cur.id + '|' + down] = 'mv'; mk[P.id + '|' + upK] = 'up';
+        R.add('Borrow (rotation, right se) 🔁', 'Right sibling ki sabse chhoti key <b>' + upK + '</b> parent me chadhi, aur parent ki key <b>' + down + '</b> neeche aakar node me aayi (B-tree me rotation). Yahin khatam.', { active: [cur.id, right.id, P.id], keys: mk });
+        break;
+      }
+      let survivor, drop, sepIdx;
+      if(left){ survivor = left; drop = cur; sepIdx = i - 1; } else { survivor = cur; drop = right; sepIdx = i; }
+      const down = P.keys[sepIdx];
+      survivor.keys = survivor.keys.concat([down], drop.keys); survivor.kids = survivor.kids.concat(drop.kids);
+      P.keys.splice(sepIdx, 1); P.kids.splice(sepIdx + 1, 1);
+      const mk = {}; mk[survivor.id + '|' + down] = 'mv';
+      R.add('Merge 🔗', 'Sibling bhi min par. Dono nodes + parent ki separator key <b>' + down + '</b> (neeche aakar) ek node ban gaye ⇒ [' + K(survivor.keys) + ']. Parent ab [' + K(P.keys) + '].', { merged: [survivor.id], active: [P.id], keys: mk });
+      cur = P; k--;
+    }
+    return true;
+  };
+
+
+  BPlus.prototype.range = function(lo, hi, R){
+    const path = []; let n = this.root; const lines = [];
+    while(!n.leaf){
+      const r = routeBP(n, lo);
+      lines.push(lv(path.length) + ' [' + K(n.keys) + ']: ' + r.txt + ' ⇒ <b>P' + (r.c + 1) + '</b>');
+      path.push({ n: n, i: r.c }); n = n.kids[r.c];
+    }
+    lines.push('Leaf [' + K(n.keys) + '] tak pahunche.');
+    R.pe = pathEdges(path, n);
+    R.add('Range ' + lo + ' → ' + hi + ': start key ' + lo + ' dhoondo', lines.join('<br>') + '<br>Ab is leaf se <b>next →</b> pointers pakad kar aage chalenge, upar wapas nahi jaayenge.', { active: path.map(p => p.n.id).concat(n.id) });
+    R.pe = null;
+    const leaves = []; (function w(x){ if(x.leaf) leaves.push(x); else x.kids.forEach(w); })(this.root);
+    let li = leaves.indexOf(n), cnt = path.length; const seen = path.map(p => p.n.id), coll = {}, got = [];
+    let done = false;
+    while(!done && li < leaves.length){
+      const leaf = leaves[li]; cnt++;
+      const ln = []; let stopKey = null;
+      for(const k of leaf.keys){
+        if(k > hi){ stopKey = k; ln.push('<b>' + k + ' &gt; ' + hi + '</b> ⇒ range ke bahar'); break; }
+        if(k >= lo){ coll[leaf.id + '|' + k] = 'hit'; got.push(k); ln.push(lo + ' ≤ ' + k + ' ≤ ' + hi + ' ✔ ⇒ <b>Pr' + k + '</b> follow ⇒ Rec ' + k); }
+        else ln.push(k + ' &lt; ' + lo + ' ⇒ range se pehle, chhodo');
+      }
+      const hasNext = li + 1 < leaves.length;
+      let ptr;
+      if(stopKey !== null){ ptr = 'Range khatam ⇒ <b>ruk jao</b>. Total <b>' + cnt + ' nodes</b> padhe (' + path.length + ' raasta + ' + (cnt - path.length) + ' leaves).'; done = true; }
+      else if(hasNext) ptr = 'Leaf ki saari keys ≤ ' + hi + '. Seedha <b>next →</b> pointer follow ⇒ agla leaf (root par wapas nahi).';
+      else { ptr = '<b>next = null</b>, leaves khatam ⇒ range yahin khatam. Total <b>' + cnt + ' nodes</b>.'; done = true; }
+      R.add('Leaf [' + K(leaf.keys) + ']' + (done ? ' : range khatam ✅' : ''), ln.join('<br>') + (got.length ? '<br>Ab tak utha: <b>' + got.join(', ') + '</b>' : '') + '<br>' + ptr, { active: [leaf.id], seen: seen.slice(), keys: Object.assign({}, coll) });
+      seen.push(leaf.id); li++;
+    }
+    return true;
+  };
+
+  BTree.prototype.range = function(lo, hi, R){
+    const seen = [], coll = {}, got = []; let stopFlag = false, visits = 0; const hot = [];
+    function run(node, depth, i0, isReturn){
+      const acts = []; let i = i0, mode = isReturn ? 'key' : 'child', descendIdx = -1;
+      for(;;){
+        if(mode === 'child'){
+          if(node.kids && i < node.kids.length){
+            const skip = (i < node.keys.length && node.keys[i] <= lo);
+            if(!skip){ acts.push({ t: 'desc', i: i }); descendIdx = i; break; }
+            acts.push({ t: 'skip', i: i });
+          }
+          mode = 'key';
+        }
+        if(i < node.keys.length){
+          const k = node.keys[i];
+          if(k > hi){ acts.push({ t: 'stop', k: k }); stopFlag = true; break; }
+          if(k >= lo){ acts.push({ t: 'take', k: k }); coll[node.id + '|' + k] = 'hit'; got.push(k); }
+          else acts.push({ t: 'low', k: k });
+          i++; mode = 'child';
+        } else { acts.push({ t: 'end' }); break; }
+      }
+      visits++;
+      const cmp = [], ptr = [];
+      acts.forEach(a => {
+        if(a.t === 'take') cmp.push(lo + ' ≤ ' + a.k + ' ≤ ' + hi + ' ✔ ⇒ <b>Pr' + a.k + '</b> follow ⇒ Rec ' + a.k + ' utha liya');
+        else if(a.t === 'low') cmp.push(a.k + ' &lt; ' + lo + ' ⇒ range se pehle, chhodo');
+        else if(a.t === 'stop'){ cmp.push('<b>' + a.k + ' &gt; ' + hi + '</b> ⇒ range ke bahar'); ptr.push('Range khatam ⇒ <b>ruk jao</b>. Total <b>' + visits + ' node visits</b>.'); }
+        else if(a.t === 'skip') cmp.push('P' + (a.i + 1) + ' ke neeche ki saari keys &lt; ' + node.keys[a.i] + ' ≤ ' + lo + ', yaani start se chhoti ⇒ <b>P' + (a.i + 1) + ' skip</b>');
+        else if(a.t === 'desc') ptr.push('<b>P' + (a.i + 1) + '</b> follow ⇒ ' + lv(depth + 1) + '.');
+        else if(a.t === 'end') ptr.push(node.leaf ? '<b>Leaf me next → pointer nahi hai</b>, aage nahi ja sakte ⇒ wapas <b>parent</b> par jana padega.' : 'Is node ki keys khatam.');
+      });
+      const title = (isReturn ? 'Wapas ' : '') + lv(depth) + (isReturn ? ' (parent dobara padha)' : ' padha') + ' · keys [' + K(node.keys) + ']';
+      const edgesNow = hot.slice(); if(descendIdx >= 0) edgesNow.push(node.id + '>' + node.kids[descendIdx].id);
+      R.add(title, cmp.join('<br>') + (cmp.length && ptr.length ? '<br>' : '') + ptr.join(' ') + (got.length ? '<br>Ab tak utha: <b>' + got.join(', ') + '</b>' : ''), { active: [node.id], seen: seen.slice(), keys: Object.assign({}, coll), edges: edgesNow });
+      if(seen.indexOf(node.id) < 0) seen.push(node.id);
+      if(descendIdx >= 0){
+        hot.push(node.id + '>' + node.kids[descendIdx].id);
+        run(node.kids[descendIdx], depth + 1, 0, false);
+        if(!stopFlag && descendIdx < node.keys.length) run(node, depth, descendIdx, true);
+      }
+    }
+    run(this.root, 0, 0, false);
+    return true;
+  };
+
+  /* =========================== render =========================== */
+  function stats(root, isBP){
+    let h = 0, keys = 0;
+    (function walk(n, d){ h = Math.max(h, d); if(isBP){ if(n.leaf) keys += n.keys.length; } else keys += n.keys.length; n.kids.forEach(c => walk(c, d + 1)); })(root, 1);
+    return 'Height h = ' + h + ' · keys = ' + keys;
+  }
+
+  /* each P chip -> its own child node (arrow from the chip to the child's top) */
+  function drawLinks(stage, snap, hl){
+    const NS = 'http://www.w3.org/2000/svg';
+    const sr = stage.getBoundingClientRect();
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'ov');
+    svg.setAttribute('width', sr.width); svg.setAttribute('height', sr.height);
+    svg.setAttribute('viewBox', '0 0 ' + sr.width + ' ' + sr.height);
+    svg.innerHTML = '<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/></marker><marker id="ahh" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#f59e0b"/></marker></defs>';
+    let html = '', hotHtml = '';
+    const hotList = (hl && hl.edges) || [];
+    (function walk(n){
+      if(!n.kids.length) return;
+      const nd = stage.querySelector('[data-nid="' + n.id + '"]'); if(!nd) return;
+      const nr = nd.getBoundingClientRect();
+      n.kids.forEach(function(c, i){
+        const cd = stage.querySelector('[data-nid="' + c.id + '"]'); if(!cd) return;
+        const cr = cd.getBoundingClientRect();
+        const pe = stage.querySelector('.pc[data-pn="' + n.id + '"][data-pi="' + i + '"]');
+        let x1;
+        if(pe){ const r = pe.getBoundingClientRect(); x1 = r.left + r.width / 2 - sr.left; }
+        else x1 = nr.left - sr.left + nr.width * (i + 0.5) / n.kids.length;
+        const y1 = nr.bottom - sr.top;
+        const x2 = cr.left + cr.width / 2 - sr.left, y2 = cr.top - sr.top - 2;
+        const my = (y1 + y2) / 2;
+        const isHot = hotList.indexOf(n.id + '>' + c.id) >= 0;
+        const d = 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + my + ', ' + x2 + ' ' + my + ', ' + x2 + ' ' + y2;
+        if(isHot){
+          hotHtml += '<path d="' + d + '" fill="none" stroke="#f59e0b" stroke-width="3.4" stroke-opacity="1" marker-end="url(#ahh)"/><circle cx="' + x1 + '" cy="' + y1 + '" r="3.6" fill="#f59e0b"/>';
+          if(pe) pe.classList.add('hot');
+        } else {
+          html += '<path d="' + d + '" fill="none" stroke="#94a3b8" stroke-opacity=".75" stroke-width="1.8" marker-end="url(#ah)"/><circle cx="' + x1 + '" cy="' + y1 + '" r="2.6" fill="#60a5fa"/>';
+        }
+      });
+      n.kids.forEach(walk);
+    })(snap);
+    svg.innerHTML += html + hotHtml;
+    stage.insertBefore(svg, stage.firstChild);
+  }
+
+  function render(stageId, snap, hl, isBP){
+    const stage = document.getElementById(stageId);
+    const has = k => (hl[k] || []);
+    function nodeEl(n){
+      const li = document.createElement('li');
+      const d = document.createElement('div');
+      let cls = 'nd ' + (isBP ? (n.leaf ? 'lf' : 'int') : 'bt');
+      if(has('active').includes(n.id)) cls += ' active';
+      if(has('over').includes(n.id)) cls += ' over';
+      if(has('under').includes(n.id)) cls += ' under';
+      if(has('created').includes(n.id)) cls += ' created';
+      if(has('merged').includes(n.id)) cls += ' merged';
+      if(has('seen').includes(n.id)) cls += ' seen';
+      if(hl.float && hl.float.node === n.id){ const f = document.createElement('div'); f.className = 'flt'; f.textContent = hl.float.text; li.appendChild(f); }
+      d.className = cls; d.dataset.nid = n.id;
+      const sp = document.getElementById('showp').checked;
+      const mkK = (k, withPr) => {
+        const x = document.createElement('span'); x.className = 'kc'; x.textContent = k;
+        if(sp && withPr){ const r = document.createElement('i'); r.className = 'prc'; r.textContent = 'Pr'; x.appendChild(r); }
+        const t = hl.keys && hl.keys[n.id + '|' + k]; if(t) x.classList.add(t);
+        return x;
+      };
+      if(!n.keys.length && n.leaf){ const e = document.createElement('span'); e.className = 'empty'; e.textContent = '(khali)'; d.appendChild(e); }
+      else if(!n.leaf){
+        const cnt = Math.max(n.kids.length, n.keys.length + 1);
+        for(let i = 0; i < cnt; i++){
+          if(sp){ const pe = document.createElement('span'); pe.className = 'pc'; pe.textContent = 'P' + (i + 1); pe.dataset.pn = n.id; pe.dataset.pi = i; d.appendChild(pe); }
+          if(i < n.keys.length) d.appendChild(mkK(n.keys[i], !isBP));
+        }
+      }
+      else n.keys.forEach(k => d.appendChild(mkK(k, true)));
+      if(isBP && n.leaf){ const nx = document.createElement('span'); nx.className = 'nx'; nx.dataset.leaf = n.id; nx.textContent = 'next →'; d.appendChild(nx); }
+      li.appendChild(d);
+      if(n.kids.length){ const ul = document.createElement('ul'); n.kids.forEach(c => ul.appendChild(nodeEl(c))); li.appendChild(ul); }
+      return li;
+    }
+    stage.innerHTML = '';
+    const ul = document.createElement('ul'); ul.className = 'tree'; ul.appendChild(nodeEl(snap));
+    stage.appendChild(ul);
+    drawLinks(stage, snap, hl);
+    if(isBP){
+      const leaves = []; (function walk(n){ if(n.leaf) leaves.push(n.id); else n.kids.forEach(walk); })(snap);
+      stage.querySelectorAll('.nx').forEach(e => { if(e.dataset.leaf === leaves[leaves.length - 1]) e.textContent = '∅'; });
+    }
+  }
+
+  /* =========================== state + player =========================== */
+  let BPT, BTT, PL = { sc: null, i: 0, playing: false, timer: null, speed: 2600 };
+  const NOREC = { add: function(){} };
+  function build(keys){
+    BPT = new BPlus(); BTT = new BTree();
+    const a = new Rec(BPT, false), b = new Rec(BTT, false);
+    keys.forEach(k => { BPT.insert(k, a); BTT.insert(k, b); });
+    showStatic();
+  }
+  function showStatic(){
+    render('bp-stage', clone(BPT.root), {}, true); render('bt-stage', clone(BTT.root), {}, false);
+    document.getElementById('bp-stat').textContent = stats(BPT.root, true);
+    document.getElementById('bt-stat').textContent = stats(BTT.root, false);
+  }
+  function parseKeys(s){
+    return s.split(/[\s,;]+/).filter(x => x !== '').map(x => (/^-?\d+$/.test(x) ? parseInt(x, 10) : NaN));
+  }
+  function msg(t){ document.getElementById('msg').textContent = t || ''; }
+  function run(kind, keys, label){
+    const ra = new Rec(BPT), rb = new Rec(BTT);
+    keys.forEach(k => {
+      if(kind === 'i'){ BPT.insert(k, ra); BTT.insert(k, rb); } else { BPT.remove(k, ra); BTT.remove(k, rb); }
+    });
+    const name = label || ((kind === 'i' ? 'Insert ' : 'Delete ') + keys.join(', '));
+    startScenario({ name: name, bp: ra.frames, bt: rb.frames, steps: Math.max(ra.frames.length, rb.frames.length) });
+  }
+  function readOp(){
+    const keys = parseKeys(document.getElementById('opkey').value);
+    if(!keys.length || keys.some(isNaN)){ msg('Pehle ek ya zyada poore number daalo (jaise 32 ya 35, 45).'); return null; }
+    if(keys.length > 6){ msg('Ek baar me zyada se zyada 6 keys.'); return null; }
+    msg(''); return keys;
+  }
+  function runRange(lo, hi, label){
+    const ra = new Rec(BPT), rb = new Rec(BTT);
+    BPT.range(lo, hi, ra); BTT.range(lo, hi, rb);
+    startScenario({ name: label || ('Range ' + lo + ' → ' + hi), bp: ra.frames, bt: rb.frames, steps: Math.max(ra.frames.length, rb.frames.length) });
+  }
+  window.doRange = function(){
+    let lo = parseKeys(document.getElementById('rlo').value)[0], hi = parseKeys(document.getElementById('rhi').value)[0];
+    if(lo === undefined || hi === undefined || isNaN(lo) || isNaN(hi)){ msg('Range ke liye from aur to dono number daalo.'); return; }
+    if(lo > hi){ const t = lo; lo = hi; hi = t; document.getElementById('rlo').value = lo; document.getElementById('rhi').value = hi; }
+    msg(''); runRange(lo, hi);
+  };
+  window.doInsert = function(){ const k = readOp(); if(k) run('i', k); };
+  window.doDelete = function(){ const k = readOp(); if(k) run('d', k); };
+  window.quick = function(kind, s){ document.getElementById('opkey').value = s; const k = readOp(); if(k) run(kind, k); };
+  window.buildInit = function(){
+    const keys = parseKeys(document.getElementById('init').value);
+    if(!keys.length || keys.some(isNaN)){ msg('Starting keys me sirf numbers (comma se alag) daalo.'); return; }
+    if(keys.length > 30){ msg('Starting keys 30 se kam rakho.'); return; }
+    msg(''); plStop(); PL.sc = null; hidePlayer(); build(keys);
+  };
+  window.resetDemo = function(){ document.getElementById('init').value = '5, 15, 25, 35, 45, 55, 10, 20, 30, 40, 50, 60, 65, 70, 75, 80'; buildInit(); };
+  window.clearTrees = function(){ plStop(); PL.sc = null; hidePlayer(); build([]); };
+  function hidePlayer(){ document.getElementById('player').classList.add('hidden'); document.getElementById('narr').classList.add('hidden'); }
+
+  function frameAt(list, i){ return list.length ? list[Math.min(i, list.length - 1)] : null; }
+  function draw(){
+    const sc = PL.sc; if(!sc) return;
+    const i = PL.i;
+    const fa = frameAt(sc.bp, i), fb = frameAt(sc.bt, i);
+    if(fa){ render('bp-stage', fa.root, fa.hl, true); document.getElementById('bp-stat').textContent = stats(fa.root, true);
+      document.getElementById('bp-log').innerHTML = '<div class="ttl">' + (i >= sc.bp.length ? '✔ (B+ ka kaam khatam, last step dikh raha hai)<br>' : '') + fa.title + '</div><div>' + fa.body + '</div>'; document.getElementById('bp-c').textContent = Math.min(i + 1, sc.bp.length) + ' / ' + sc.bp.length; }
+    if(fb){ render('bt-stage', fb.root, fb.hl, false); document.getElementById('bt-stat').textContent = stats(fb.root, false);
+      document.getElementById('bt-log').innerHTML = '<div class="ttl">' + (i >= sc.bt.length ? '✔ (B-tree ka kaam khatam, last step dikh raha hai)<br>' : '') + fb.title + '</div><div>' + fb.body + '</div>'; document.getElementById('bt-c').textContent = Math.min(i + 1, sc.bt.length) + ' / ' + sc.bt.length; }
+    document.getElementById('pl-step').textContent = sc.name + ' · Step ' + (i + 1) + ' / ' + sc.steps;
+    document.getElementById('pl-bar').style.width = ((i + 1) / sc.steps * 100) + '%';
+    document.getElementById('pl-prev').disabled = i === 0;
+    document.getElementById('pl-next').disabled = i === sc.steps - 1;
+    document.getElementById('pl-play').textContent = PL.playing ? '⏸ Pause' : (i === sc.steps - 1 ? '↻ Replay' : '▶ Play');
+  }
+  function plStop(){ PL.playing = false; if(PL.timer){ clearInterval(PL.timer); PL.timer = null; } }
+  function plStart(){
+    plStop(); PL.playing = true;
+    PL.timer = setInterval(function(){ if(PL.i < PL.sc.steps - 1){ PL.i++; draw(); } else { plStop(); draw(); } }, PL.speed);
+    draw();
+  }
+  function startScenario(sc){
+    plStop(); PL.sc = sc; PL.i = 0;
+    document.getElementById('player').classList.remove('hidden');
+    document.getElementById('narr').classList.remove('hidden');
+    draw(); plStart();
+  }
+  window.plToggle = function(){ if(!PL.sc) return; if(PL.playing){ plStop(); draw(); return; } if(PL.i >= PL.sc.steps - 1) PL.i = 0; plStart(); };
+  window.plNext = function(){ if(!PL.sc) return; plStop(); if(PL.i < PL.sc.steps - 1) PL.i++; draw(); };
+  window.plPrev = function(){ if(!PL.sc) return; plStop(); if(PL.i > 0) PL.i--; draw(); };
+  window.plReset = function(){ if(!PL.sc) return; plStop(); PL.i = 0; draw(); };
+  window.plSpeed = function(){ PL.speed = parseInt(document.getElementById('pl-speed').value, 10); if(PL.playing) plStart(); };
+
+
+  function setOrderSel(p){ document.getElementById('order').value = String(p); setOrder(p); }
+  window.changeOrder = function(){ setOrder(parseInt(document.getElementById('order').value, 10)); buildInit(); };
+  window.redraw = function(){ if(PL.sc) draw(); else showStatic(); };
+  const D12 = [10, 20, 30, 40, 50, 60, 70], D3 = [5, 15, 25, 35, 45, 55, 10, 20, 30];
+  window.demo = function(w){
+    plStop(); msg('');
+    if(w === 'd12'){ setOrderSel(3); build([]); run('i', D12, 'Demo 1 + 2 · insert 10 … 70 (p = 3)'); }
+    else if(w === 'd3'){ setOrderSel(4); build([]); run('i', D3, 'Demo 3 · insert 5, 15, 25 … 30 (p = 4)'); }
+    else if(w === 'd3r'){ setOrderSel(4); build(D3); runRange(18, 47, 'Demo 3 · Range 18 → 47 (p = 4)'); }
+    else if(w === 'del'){ setOrderSel(3); build(D12); run('d', [20, 70, 60], 'Deletion demo · delete 20, 70, 60 (p = 3)'); }
+    else if(w === 'bdel'){ setOrderSel(3); build(D12); run('d', [40], 'B-tree deletion demo · delete 40 (p = 3)'); }
+  };
+
+  window.addEventListener('resize', function(){ if(window.redraw) window.redraw(); });
+
+  // expose for testing
+  window.__t = { BPlus: BPlus, BTree: BTree, Rec: Rec, build: build, run: run, runRange: runRange, setOrder: setOrder, get BPT(){ return BPT; }, get BTT(){ return BTT; } };
+  resetDemo();
+})();
+</script>
+</body>
+</html>
