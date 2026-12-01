@@ -493,7 +493,7 @@ main{padding-top:24px}
 }
 }
 
-/* stacked fractions for formulas */
-.fx{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .22em;line-height:1.25;font-family:var(--math)}
-.fx>.fn{padding:0 .3em .12em;border-bottom:1.5px solid currentColor;text-align:center}
-.fx>.fd2{padding:.12em .3em 0;text-align:center}
+.exbig .katex-display{margin:.35em 0}
+.exbig small{display:block;opacity:.85;font-family:var(--sans);margin-bottom:2px}
+.katex{font-size:1.12em}
+.lesson .katex svg{background:none!important;padding:0!important;border-radius:0!important;max-width:none!important}
